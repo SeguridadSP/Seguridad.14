@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es-MX"><head><meta charset="utf-8"><title>Guardia Punta Palmares</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f4a"><meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#f6f5f1;--card:#fff;--ink:#1d2320;--mut:#66706b;--line:#dcdad2;--ac:#1f6f4a;--acink:#fff;--bad:#b3261e;--badbg:#fdecea;--okbg:#e6f4ec}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--card:#1e2421;--ink:#ecefed;--mut:#9aa5a0;--line:#313a36;--ac:#49b883;--acink:#08140e;--bad:#ff8a80;--badbg:#3a1f1d;--okbg:#173024}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top,0)}
+main{padding:14px 14px 96px;max-width:640px;margin:0 auto}
+h2{margin:6px 0 4px;font-size:22px}h3{margin:20px 0 8px;font-size:16px}
+.mut{color:var(--mut);font-size:14px;margin:4px 0 10px}.pv{color:var(--mut);font-size:13px;font-style:italic}.t{font-weight:600}.lb{font-size:14px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.card.ok{background:var(--okbg)}.card.ajena,.card.prob{background:var(--badbg);border-color:var(--bad)}.card.pend{border-left:5px solid var(--bad)}.card.sel{border:2px solid var(--ac)}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 12px;font:inherit;font-size:14px;min-height:44px;cursor:pointer;text-decoration:none}
+.chip.on{background:var(--ac);color:var(--acink);border-color:var(--ac);font-weight:600}.chip.on.bad{background:var(--bad);border-color:var(--bad);color:var(--card)}
+.btn{display:block;width:100%;text-align:center;border:0;background:var(--ac);color:var(--acink);border-radius:12px;padding:14px;font:inherit;font-weight:600;min-height:48px;cursor:pointer;margin:10px 0;text-decoration:none}
+.btn.big{padding:18px;font-size:18px}.btn.sm{display:inline-block;width:auto;padding:10px 14px;margin:6px 4px 0 0;font-size:14px;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ac);border:1px solid var(--ac)}.btn.link{background:none;color:var(--mut);font-weight:400;font-size:14px}.btn:disabled{opacity:.4}
+input,textarea,select{width:100%;font:inherit;font-size:16px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0}
+textarea{min-height:72px}img{max-width:100%;border-radius:10px;margin-top:8px;display:block}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.badge{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--badbg);color:var(--bad);font-weight:600;margin-left:6px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;padding:14px 2px;min-height:56px;cursor:pointer}
+nav button.on{color:var(--ac);font-weight:700;box-shadow:inset 0 3px 0 var(--ac)}
+.plan-scroll{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;max-height:68vh;touch-action:pan-x pan-y pinch-zoom}
+#planStage{position:relative;width:100%;line-height:0}#planStage img{width:100%;height:auto;margin:0;border-radius:0;user-select:none}
+.mapPin{position:absolute;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;width:26px;height:26px;padding:0;background:#1f6f4a;color:#fff;font-size:10px;font-weight:800;box-shadow:0 1px 5px #0008;z-index:2}
+.mapPin.c{background:#2563eb}.mapPin.o{background:#b7791f}.mapPin.i{box-shadow:0 0 0 4px #e11d48}.mapPin.sel{outline:3px solid #f5c542;outline-offset:2px}
+.plan-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:6px 0}.plan-legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#1f6f4a}
+.plan-legend .c:before{background:#2563eb}.plan-legend .o:before{background:#b7791f}.plan-legend .i:before{background:#e11d48}
+#toast{position:fixed;left:16px;right:16px;bottom:76px;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:12px;font-size:14px;display:none;z-index:5}
+pre{white-space:pre-wrap;word-break:break-word;font:14px/1.5 inherit;margin:0}
+</style></head><body>
+<main id="main"></main>
+<nav><button data-t="rec" onclick="go('rec')">Recorrido</button><button data-t="lot" onclick="go('lot')">Lotes</button><button data-t="ent" onclick="go('ent')">Entradas</button><button data-t="log" onclick="go('log')">Incidentes</button><button data-t="sum" onclick="go('sum')">Resumen</button></nav>
+<div id="toast"></div>
+<script>
+const K='gpp_v2',OLD='gpp_v1';
+const PTS=['Portón y entrada','Lienzo norte (avenida)','Calle Palma Galilea','Calle Don José','Calle Palma Ángel','Calle Palma Berlín','Calle Palma de París','Calle Palma Negra (centro)','Lado oeste: Islas Abaco, Medas, Canarias, Ballestas','Lado este: Palma de Roma','Puntos donde abren el lienzo','Construcciones vacías: ¿siguen cerradas?'];
+const ENT=['Propietario','Trabajadores','Visita','Residente','Proveedor','Material','Maquinaria'];
+const INC=['Intrusión / Persona ajena','Daño / Lienzo o portón','Falla de servicio / Maquinaria','Reporte de lote / Vecinal','Otro incidente'];
+const LT=['Normal','Construcción vacía','Residente'];
+let S={lots:[],log:[],rec:null,days:[],emer:[],relevo:'',bk:0},tab='rec',sub='list',q='',F=null,placing=null,zoom=1,sel=null,off=0,gate='Cerrado',closeP=false;
+let E={who:'Propietario',lotId:'',man:'',lot:'',person:'',detail:'',nota:'',foto:null},I={kind:INC[0],lotId:'',man:'',lot:'',txt:'',foto:null,open:true};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hh=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const days=t=>Math.floor((Date.now()-t)/864e5);
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const L=id=>S.lots.find(x=>x.id===id);
+const ub=x=>[x.man?'Mza '+x.man:'',x.lot?'Lote '+x.lot:''].filter(Boolean).join(', ');
+const lb=l=>'Mza '+(l.man||'?')+' · Lote '+(l.lot||'?')+(l.prop?' · '+l.prop:'');
+const mine=(x,e)=>e.lotId===x.id||((x.man||x.lot)&&norm(e.man)===norm(x.man)&&norm(e.lot)===norm(x.lot));
+const entTxt=x=>'Ingresó '+x.who.toLowerCase()+(x.lot||x.man?' del lote '+(x.lot||'sin dato')+', manzana '+(x.man||'sin dato'):'');
+function migrate(o){const n={lots:[],log:o.log||[],rec:o.rec||null,days:[],emer:[],relevo:'',bk:0};(o.lots||[]).forEach(l=>n.lots.push({id:l.id,man:l.man,lot:l.lot,prop:l.prop||'',nombre:l.nombre||'',tel:l.tel||'',tipo:l.tipo||'Normal',kw:l.keywords||'',notes:l.priv||'',hor:l.hor||''}));
+(o.mapLots||[]).forEach(m=>{let l=n.lots.find(x=>norm(x.man)===norm(m.man)&&norm(x.lot)===norm(m.lot));if(!l){l={id:m.id,man:m.man,lot:m.lot,prop:m.owner||'',tel:m.tel||'',tipo:'Normal',kw:m.keywords||'',notes:m.notes||''};n.lots.push(l)}l.x=m.x;l.y=m.y;if(m.status==='En construcción')l.tipo='Construcción vacía'});return n}
+function load(){try{let r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r));else if(r=localStorage.getItem(OLD)){S=migrate(JSON.parse(r));save()}}catch(e){}}
+function save(){try{localStorage.setItem(K,JSON.stringify(S));return true}catch(e){toast('Memoria llena: no se pudo guardar. Descarga un respaldo y borra fotos viejas.');return false}}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3200)}
+function add(x){S.log.push(x);if(!save()){S.log.pop();return false}return true}
+function shrink(f){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.5))};im.onerror=()=>res(null);im.src=r.result};r.onerror=()=>res(null);r.readAsDataURL(f)})}
+function go(t){tab=t;render();scrollTo(0,0)}
+function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));$('#main').innerHTML=top()+({rec:vRec,lot:vLot,ent:vEnt,log:vLog,sum:vSum})[tab]();if(tab==='lot'&&sub==='plano'&&!F)pins();if(tab==='rec'&&S.rec)chk()}
+function cleanPhone(raw){const d=String(raw||'').replace(/\D/g,'');if(d.length===10)return '52'+d;if(d.length===13&&d.startsWith('521'))return '52'+d.slice(3);return d}
+function top(){let h='';if(tab==='rec'&&!S.rec){const r=S.log.filter(x=>x.type==='recorrido').slice(-1)[0],hr=r?(Date.now()-r.t2)/36e5:null;if(hr===null||hr>3)h+=`<div class="card pend">${r?'Último recorrido hace '+Math.floor(hr)+' h':'Aún no hay recorridos registrados'}</div>`;
+const d=S.bk?days(S.bk):null;if(d===null||d>=7)h+=`<div class="card pend">${d===null?'Aún no has hecho respaldo.':'Último respaldo hace '+d+' días.'} <button class="btn sm" onclick="exportJSON()">Respaldar ahora</button></div>`}
+if(S.emer.length)h+=`<div class="chips">${S.emer.map(e=>`<a class="chip" href="tel:${esc(e.t)}">📞 ${esc(e.n)}</a>`).join('')}</div>`;return h}
+/* Compartir al grupo */
+function txt(x){const d=new Date(x.t).toLocaleDateString('es-MX')+' '+hh(x.t);
+if(x.type==='entrada')return `*ENTRADA — PUNTA PALMARES*\n${d}\n${entTxt(x)}${x.person?'\n'+x.person:''}${x.detail?'\n'+x.detail:''}${x.nota?'\n'+x.nota:''}`;
+if(x.type==='evento')return `*INCIDENTE — PUNTA PALMARES*\n${d}\nTipo: ${x.kind}${ub(x)?'\nUbicación: '+ub(x):''}\n${x.txt||''}\nEstado: ${x.open?'Abierto':'Resuelto'}`;
+return recTxt(x)}
+async function shareTxt(t,foto){try{const o={text:t};if(foto){const b=await(await fetch(foto)).blob(),f=new File([b],'foto.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]}))o.files=[f]}
+if(navigator.share)await navigator.share(o);else{await navigator.clipboard.writeText(t);toast('Texto copiado; pégalo en el grupo')}return true}catch(e){return false}}
+async function send(id){const x=S.log.find(y=>y.id===id);if(x&&await shareTxt(txt(x),x.foto||(x.type==='evento'?null:null))){x.sent=Date.now();save();render()}}
+const sentB=x=>`<button class="btn ${x.sent?'ghost':''} sm" onclick="send('${x.id}')">${x.sent?'Enviado '+hh(x.sent)+' · reenviar':'Enviar al grupo'}</button>`;
+/* Recorrido */
+function gps(cb){try{navigator.geolocation.getCurrentPosition(p=>cb({la:+p.coords.latitude.toFixed(6),lo:+p.coords.longitude.toFixed(6),ac:Math.round(p.coords.accuracy),t:Date.now()}),er=>cb(null,er),{enableHighAccuracy:true,timeout:15000,maximumAge:10000})}catch(e){cb(null,e)}}
+const gl=g=>g.la+', '+g.lo+' (±'+g.ac+' m)';
+function testGps(){const e=$('#gt');e.textContent='Buscando ubicación…';gps((g,er)=>{e.textContent=g?'Sí funciona: '+gl(g):'No funciona. Revisa que la ubicación esté prendida y el permiso concedido.'})}
+function vRec(){const R=S.rec;
+if(!R){const last=S.log.filter(x=>x.type==='recorrido').slice(-1)[0];
+return `<h2>Recorrido</h2><p class="mut">Te guía punto por punto, registra GPS y no deja cerrar hasta marcar todo.</p>
+<div class="lb">Estado del portón al empezar</div><div class="chips">${['Cerrado','Abierto','Dañado'].map(x=>`<button class="chip ${gate===x?'on':''}" onclick="gate='${x}';render()">${x}</button>`).join('')}</div>
+<button class="btn ghost" onclick="testGps()">Probar GPS</button><p class="mut" id="gt"></p><button class="btn big" onclick="startRec()">Iniciar recorrido</button>
+${last?`<h3>Último recorrido</h3><div class="card"><div class="t">${new Date(last.t).toLocaleDateString('es-MX')} ${hh(last.t)}–${hh(last.t2)}</div><div class="mut">Portón ${esc(last.gate.toLowerCase())}. Adentro: ${esc(last.adentro)}</div>${sentB(last)}</div>`:''}`}
+const n=PTS.filter(p=>R.pts[p]).length;
+return `<h2>Recorrido en curso</h2><div class="bar"><i style="width:${n/PTS.length*100}%"></i></div><p class="mut">${n} de ${PTS.length} puntos. Inició ${hh(R.t)}, portón ${esc(R.gate.toLowerCase())}. GPS inicial: ${R.g0?gl(R.g0):R.g0===false?'sin GPS':'buscando…'}</p>`+
+PTS.map((p,i)=>{const v=R.pts[p]||{};return `<div class="card ${v.s||''}"><div class="t">${esc(p)}</div>${v.s?`<div class="pv" id="g${i}">GPS: ${v.g?`<a href="https://maps.google.com/?q=${v.g.la},${v.g.lo}">${gl(v.g)}</a>`:v.g===false?'sin GPS':'buscando…'}</div>`:''}
+<div class="row3"><button class="chip ${v.s==='ok'?'on':''}" onclick="mark(${i},'ok')">Sin novedad</button><button class="chip ${v.s==='ajena'?'on bad':''}" onclick="mark(${i},'ajena')">Persona ajena</button><button class="chip ${v.s==='prob'?'on bad':''}" onclick="mark(${i},'prob')">Problema</button></div>
+${v.s&&v.s!=='ok'?`<textarea placeholder="Qué viste, cuántas personas, qué se hizo" oninput="S.rec.pts[PTS[${i}]].nota=this.value;save()">${esc(v.nota)}</textarea><label class="btn ghost sm">${v.foto?'Cambiar foto':'Tomar foto'}<input type="file" accept="image/*" capture="environment" hidden onchange="foto(this,${i})"></label>${v.foto?`<img alt="Foto" src="${v.foto}">`:''}`:''}</div>`}).join('')+
+`<h3>Al terminar</h3><div class="lb">¿Quién quedó adentro del predio?</div><textarea placeholder="Ej. propietario del lote 5 manzana 4, o nadie" oninput="S.rec.adentro=this.value;save();chk()">${esc(R.adentro)}</textarea>
+<button class="btn" id="fin" onclick="finRec()" disabled>Terminar recorrido</button><button class="btn link" onclick="if(confirm('¿Cancelar el recorrido?')){S.rec=null;save();render()}">Cancelar recorrido</button>`}
+function startRec(){S.rec={t:Date.now(),gate,pts:{},adentro:''};save();render();gps(g=>{if(S.rec){S.rec.g0=g||false;save();render()}})}
+function mark(i,s){const p=PTS[i],o=S.rec.pts[p]||{};S.rec.pts[p]=s==='ok'?{s}:{s,nota:o.nota||'',foto:o.foto||null};save();render();gps(g=>{const v=S.rec&&S.rec.pts[p];if(!v)return;v.g=g||false;save();render()})}
+async function foto(el,i){const f=el.files[0];if(!f)return;const d=await shrink(f);if(!d)return toast('No se pudo leer la foto');S.rec.pts[PTS[i]].foto=d;save();render()}
+function chk(){const R=S.rec,b=$('#fin');if(b)b.disabled=!(PTS.every(p=>R.pts[p])&&(R.adentro||'').trim())}
+function finRec(){const R=S.rec;toast('Guardando recorrido…');gps(g=>{if(add({id:uid(),type:'recorrido',t:R.t,t2:Date.now(),gate:R.gate,pts:R.pts,adentro:R.adentro.trim(),g0:R.g0,g1:g||false})){S.rec=null;save();render();toast('Recorrido guardado. Ya puedes enviarlo al grupo.')}})}
+function recTxt(r){const o=['*RECORRIDO — PUNTA PALMARES*',new Date(r.t).toLocaleDateString('es-MX')+' '+hh(r.t)+' a '+hh(r.t2)+', portón '+r.gate.toLowerCase()];const nv=PTS.filter(p=>r.pts[p]&&r.pts[p].s!=='ok');nv.forEach(p=>{const v=r.pts[p];o.push('• '+(v.s==='ajena'?'Persona ajena':'Problema')+' en '+p+(v.nota?': '+v.nota:'')+(v.g?' https://maps.google.com/?q='+v.g.la+','+v.g.lo:''))});if(!nv.length)o.push('Sin novedades.');o.push('Quedaron adentro: '+r.adentro);return o.join('\n')}
+/* Lotes (directorio + plano en un solo registro) */
+function vLot(){if(F)return vForm();const s=sel&&L(sel);
+return `<h2>Lotes</h2><div class="chips">${[['list','Lista'],['plano','Plano']].map(([k,n])=>`<button class="chip ${sub===k?'on':''}" onclick="sub='${k}';render()">${n}</button>`).join('')}</div>${s?detail(s):''}`+
+(sub==='plano'?vPlano():`<input placeholder="Buscar manzana, lote, propietario, teléfono…" value="${esc(q)}" oninput="q=this.value;$('#ll').innerHTML=lotList()"><button class="btn" onclick="newLot()">＋ Agregar lote</button><div id="ll">${lotList()}</div>`)}
+function lotList(){const t=norm(q),A=S.lots.filter(x=>!t||norm([x.man,x.lot,x.prop,x.nombre,x.tel,x.notes,x.tipo,x.kw].join(' ')).includes(t)).sort((a,b)=>String(a.man).localeCompare(String(b.man),'es',{numeric:true})||String(a.lot).localeCompare(String(b.lot),'es',{numeric:true}));
+if(!A.length)return `<p class="mut">${S.lots.length?'Sin resultados.':'Aún no hay lotes. Agrega el primero.'}</p>`;
+return A.map(x=>`<div class="card"><div class="t">Manzana ${esc(x.man||'?')}, lote ${esc(x.lot||'?')}${x.tipo!=='Normal'?' · '+esc(x.tipo):''}${x.x==null?'<span class="badge">Sin ubicar</span>':''}</div><div>${esc(x.prop||'Sin propietario')}</div><button class="btn ghost sm" onclick="sel='${x.id}';render();scrollTo(0,0)">Abrir</button></div>`).join('')}
+function vPlano(){const n=S.lots.filter(x=>x.x!=null).length;
+return `<p class="mut">${placing?'<b>Toca en el plano dónde está el lote.</b> ':''}${n} de ${S.lots.length} lotes ubicados. Ubica un lote desde su registro con “Ubicar en el plano”.</p>
+<div class="chips"><button class="chip" onclick="zoomP(-.5)">− Alejar</button><button class="chip" onclick="zoomP(.5)">＋ Acercar</button>${placing?'<button class="chip" onclick="placing=null;render()">Cancelar</button>':''}</div>
+<div class="plan-legend"><span>Normal</span><span class="c">Construcción cerrada</span><span class="o">Construcción abierta</span><span class="i">Incidente abierto</span></div>
+<div class="plan-scroll"><div id="planStage" onclick="planClick(event)"><img id="planImg" src="plano-punta-palmares.jpg" alt="Plano de Punta Palmares"><div id="planPins"></div></div></div>`}
+function pins(){const st=$('#planStage');if(!st)return;st.style.width=zoom*100+'%';$('#planPins').innerHTML=S.lots.filter(x=>x.x!=null).map(x=>{const c=x.tipo==='Construcción vacía'?(x.cons==='Abierta'?'o':'c'):'',i=S.log.some(e=>e.type==='evento'&&e.open&&mine(x,e))?' i':'';return `<button class="mapPin ${c}${i}${sel===x.id?' sel':''}" style="left:${x.x*100}%;top:${x.y*100}%" onclick="event.stopPropagation();sel='${x.id}';render();scrollTo(0,0)">${esc(String(x.lot||'?').slice(0,3))}</button>`}).join('')}
+function zoomP(d){zoom=Math.max(1,Math.min(4,zoom+d));pins()}
+function planClick(e){if(!placing)return;const r=$('#planImg').getBoundingClientRect(),l=L(placing);l.x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));l.y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));sel=placing;placing=null;save();toast('Ubicación guardada');render();scrollTo(0,0)}
+function detail(x){const h=S.log.filter(e=>mine(x,e)).sort((a,b)=>b.t-a.t).slice(0,15),ph=cleanPhone(x.tel),cv=x.tipo==='Construcción vacía';
+return `<div class="card sel"><div class="t">Mza ${esc(x.man||'?')} · Lote ${esc(x.lot||'?')}${x.tipo!=='Normal'?' · '+esc(x.tipo):''}</div><div>${esc(x.prop||'Sin propietario')}</div>${x.nombre?`<div class="mut">A nombre de: ${esc(x.nombre)}</div>`:''}${x.hor?`<div class="mut">Horario: ${esc(x.hor)}</div>`:''}${x.kw?`<div class="pv">Palabras clave: ${esc(x.kw)}</div>`:''}${x.notes?`<div class="pv">Privada: ${esc(x.notes)}</div>`:''}
+${cv?`<div class="lb">Construcción: ${esc(x.cons||'sin revisar')}</div><div class="chips">${['Cerrada','Abierta'].map(v=>`<button class="chip ${x.cons===v?'on'+(v==='Abierta'?' bad':''):''}" onclick="setCons('${x.id}','${v}')">${v}</button>`).join('')}</div>`:''}
+<div class="chips">${x.tel?`<a class="btn sm" href="tel:${esc(x.tel)}">Llamar</a>`:''}${ph?`<button class="btn ghost sm" onclick="waLot('${x.id}')">WhatsApp</button>`:''}<button class="btn ghost sm" onclick="editLot('${x.id}')">Editar</button><button class="btn ghost sm" onclick="placing='${x.id}';sub='plano';render();scrollTo(0,0)">${x.x==null?'Ubicar en el plano':'Mover en el plano'}</button>${x.x!=null?`<button class="btn link sm" onclick="L('${x.id}').x=null;save();render()">Quitar del plano</button>`:''}<button class="btn link sm" onclick="sel=null;render()">Cerrar</button></div>
+<div class="lb">Historial</div>${h.map(e=>`<div class="pv">${new Date(e.t).toLocaleDateString('es-MX')} ${hh(e.t)} · ${e.type==='entrada'?esc(entTxt(e)):e.type==='evento'?'['+esc(e.kind)+'] '+esc(e.txt):''}</div>`).join('')||'<div class="pv">Sin registros</div>'}</div>`}
+function setCons(id,v){L(id).cons=v;save();render()}
+function waLot(id){const x=L(id),u=ub(x);window.open(`https://wa.me/${cleanPhone(x.tel)}?text=${encodeURIComponent(`Hola ${x.prop||'propietario'}, le saludamos de guardia Punta Palmares${u?' ('+u+')':''}.`)}`,'_blank','noopener')}
+function newLot(){F={id:uid(),man:'',lot:'',prop:'',nombre:'',tel:'',kw:'',notes:'',tipo:'Normal',cons:'',hor:'',nuevo:1};render()}
+function editLot(id){F={...L(id)};render()}
+function vForm(){const f=(k,ph,t)=>`<input placeholder="${ph}" ${t||''} value="${esc(F[k])}" oninput="F.${k}=this.value">`;
+return `<h2>${F.nuevo?'Nuevo lote':'Editar lote'}</h2><div class="row2">${f('man','Manzana')}${f('lot','Lote')}</div>${f('prop','Propietario')}${f('nombre','A nombre de quién está el lote')}${f('tel','Teléfono (10 dígitos)','type="tel" inputmode="tel"')}${f('kw','Palabras clave separadas por coma')}
+<div class="lb">Tipo</div><div class="chips">${LT.map(x=>`<button class="chip ${F.tipo===x?'on':''}" onclick="F.tipo='${x}';render()">${x}</button>`).join('')}</div>${F.tipo==='Residente'?f('hor','Horario habitual'):''}
+<textarea placeholder="Notas privadas (no salen en reportes)" oninput="F.notes=this.value">${esc(F.notes)}</textarea>
+<button class="btn" onclick="saveLot()">Guardar</button><button class="btn ghost" onclick="locate()">Guardar y ubicar en el plano</button>${F.nuevo?'':'<button class="btn link" id="dl" onclick="delLot()">Eliminar lote</button>'}<button class="btn link" onclick="F=null;render()">Cancelar</button>`}
+function upsert(){if(!F.man.trim()&&!F.lot.trim()&&!F.prop.trim()){toast('Pon manzana, lote o propietario');return false}['man','lot','prop','tel'].forEach(k=>F[k]=String(F[k]).trim());const r={...F};delete r.nuevo;const i=S.lots.findIndex(x=>x.id===r.id);if(i<0)S.lots.push(r);else S.lots[i]=r;return save()}
+function saveLot(){if(upsert()){sel=F.id;F=null;render();toast('Lote guardado')}}
+function locate(){if(upsert()){placing=F.id;F=null;sub='plano';render();scrollTo(0,0)}}
+function delLot(){const b=$('#dl');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Toca otra vez para eliminar';return}S.lots=S.lots.filter(x=>x.id!==F.id);sel=null;save();F=null;render()}
+/* Selector de lote compartido por Entradas e Incidentes */
+function matches(v,box,D,after){const t=norm(v),a=t?S.lots.filter(x=>norm([x.man,x.lot,x.prop,x.nombre,x.tel,x.kw,x.tipo].join(' ')).includes(t)).slice(0,8):[];$(box).innerHTML=a.map(x=>`<button class="chip" onclick="pick('${x.id}','${D}')">${esc(lb(x))}</button>`).join('')||'<span class="pv">Sin coincidencias; captura manzana y lote a mano.</span>'}
+function pick(id,D){const x=L(id),o=D==='E'?E:I;o.lotId=id;o.man=x.man||'';o.lot=x.lot||'';render()}
+/* Entradas */
+const inside=()=>S.log.filter(x=>x.type==='entrada'&&!x.out&&Date.now()-x.t<864e5).reverse();
+function vEnt(){const hoy=S.log.filter(x=>x.type==='entrada'&&dk(x.t)===dk(Date.now())).reverse(),ins=inside(),l=E.lotId&&L(E.lotId),i=(k,ph)=>`<input placeholder="${ph}" value="${esc(E[k])}" oninput="E.${k}=this.value">`;
+return `<h2>Entradas</h2><div class="card ${ins.length?'ok':''}"><div class="t">Adentro ahora (${ins.length})</div>${ins.map(x=>`<div style="margin-top:6px">${hh(x.t)} ${esc(entTxt(x))}${x.person?' · '+esc(x.person):''} <button class="btn ghost sm" onclick="salio('${x.id}')">Salió</button></div>`).join('')||'<div class="pv">Nadie registrado adentro</div>'}</div>
+<input placeholder="Buscar lote: propietario, manzana, palabra clave" oninput="matches(this.value,'#em','E')"><div id="em"></div>${l?`<div class="pv">Lote: ${esc(lb(l))}</div>`:''}
+<div class="chips">${ENT.map(x=>`<button class="chip ${E.who===x?'on':''}" onclick="E.who='${x}';render()">${x}</button>`).join('')}</div>
+<div class="row2">${i('man','Manzana')}${i('lot','Lote')}</div>${i('person','Nombre de persona / proveedor')}${i('detail','Material, cantidad o maquinaria')}${i('nota','Motivo, empresa, placa u observaciones')}
+<label class="btn ghost sm">${E.foto?'Cambiar foto':'Foto (placa, persona…)'}<input type="file" accept="image/*" capture="environment" hidden onchange="fotoE(this)"></label>${E.foto?`<img alt="Foto" src="${E.foto}">`:''}
+<button class="btn big" onclick="addEnt()">Registrar ingreso</button><button class="btn ghost" onclick="repeat()">Repetir último ingreso</button>
+<h3>Hoy (${hoy.length})</h3>${hoy.map(x=>`<div class="card"><span class="t">${hh(x.t)}</span> ${esc(entTxt(x))}<div>${esc(x.person||'')}${x.detail?' · '+esc(x.detail):''}</div>${x.nota?`<div class="pv">${esc(x.nota)}</div>`:''}${x.foto?`<img alt="Foto" src="${x.foto}">`:''}${x.out?`<div class="pv">Salió ${hh(x.out)}</div>`:`<button class="btn ghost sm" onclick="salio('${x.id}')">Salió</button>`}${sentB(x)}</div>`).join('')||'<p class="mut">Todavía no hay entradas hoy.</p>'}`}
+async function fotoE(el){const f=el.files[0];if(!f)return;E.foto=await shrink(f);if(!E.foto)toast('No se pudo leer la foto');render()}
+function addEnt(){if(add({id:uid(),type:'entrada',t:Date.now(),who:E.who,man:E.man.trim(),lot:E.lot.trim(),lotId:E.lotId,person:E.person.trim(),detail:E.detail.trim(),nota:E.nota.trim(),foto:E.foto})){E={who:E.who,lotId:'',man:'',lot:'',person:'',detail:'',nota:'',foto:null};render();toast('Ingreso registrado')}}
+function repeat(){const x=S.log.filter(e=>e.type==='entrada').slice(-1)[0];if(!x)return toast('Aún no hay ingresos');E={who:x.who,lotId:x.lotId||'',man:x.man,lot:x.lot,person:x.person,detail:x.detail,nota:x.nota,foto:null};render();toast('Revisa y toca Registrar ingreso')}
+function salio(id){const x=S.log.find(y=>y.id===id);if(x){x.out=Date.now();save();render()}}
+/* Incidentes */
+function vLog(){const op=S.log.filter(x=>x.type==='evento'&&x.open).reverse(),ev=S.log.filter(x=>x.type==='evento'&&!x.open).reverse().slice(0,25),l=I.lotId&&L(I.lotId);
+const card=(x,o)=>`<div class="card ${o?'pend':''}"><span class="t">${new Date(x.t).toLocaleDateString('es-MX',{day:'numeric',month:'short'})} ${hh(x.t)}</span><span class="badge">${esc(x.kind)}</span>${o?` · abierto hace ${days(x.t)} días`:''}${ub(x)?`<div class="mut">Ubicación: ${esc(ub(x))}</div>`:''}<div>${esc(x.txt)}</div>${x.foto?`<img alt="Foto" src="${x.foto}">`:''}${sentB(x)}${o?`<button class="btn ghost sm" onclick="resolve('${x.id}')">Marcar resuelto</button>`:''}</div>`;
+return `<h2>Incidentes</h2><div class="chips">${INC.map(t=>`<button class="chip ${I.kind===t?'on':''}" onclick="I.kind='${t}';render()">${t}</button>`).join('')}</div>
+<input placeholder="Buscar lote (propietario, palabra clave)" oninput="matches(this.value,'#im','I')"><div id="im"></div>${l?`<div class="pv">Lote: ${esc(lb(l))}</div>`:''}
+<div class="row2"><input placeholder="Manzana (opcional)" value="${esc(I.man)}" oninput="I.man=this.value"><input placeholder="Lote (opcional)" value="${esc(I.lot)}" oninput="I.lot=this.value"></div>
+<textarea placeholder="Qué ocurrió, hora exacta, personas o daños" oninput="I.txt=this.value">${esc(I.txt)}</textarea>
+<label class="btn ghost sm">${I.foto?'Cambiar foto':'Tomar foto'}<input type="file" accept="image/*" capture="environment" hidden onchange="fotoI(this)"></label>${I.foto?`<img alt="Foto" src="${I.foto}">`:''}
+<label style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="checkbox" style="width:22px;height:22px;margin:0" ${I.open?'checked':''} onchange="I.open=this.checked"> Dejar como pendiente abierto</label>
+<button class="btn" onclick="addLog()">Guardar incidente</button><h3>Abiertos (${op.length})</h3>${op.map(x=>card(x,1)).join('')||'<p class="mut">No hay incidentes abiertos.</p>'}<h3>Recientes</h3>${ev.map(x=>card(x,0)).join('')||'<p class="mut">Sin incidentes cerrados.</p>'}`}
+async function fotoI(el){const f=el.files[0];if(!f)return;I.foto=await shrink(f);if(!I.foto)toast('No se pudo leer la foto');render()}
+function addLog(){const t=I.txt.trim();if(!t&&!I.foto)return toast('Escribe una descripción o toma una foto');if(add({id:uid(),type:'evento',t:Date.now(),kind:I.kind,man:I.man.trim(),lot:I.lot.trim(),lotId:I.lotId,txt:t,foto:I.foto,open:I.open})){I={kind:I.kind,lotId:'',man:'',lot:'',txt:'',foto:null,open:true};render();toast('Incidente guardado. Ya puedes enviarlo al grupo.')}}
+function resolve(id){const x=S.log.find(y=>y.id===id);if(x){x.open=false;x.closed=Date.now();save();render()}}
+/* Resumen, cierre del día, relevo, emergencias, respaldo */
+function sum(o){const d=new Date(Date.now()-o*864e5),k=dk(d),Lg=S.log.filter(x=>dk(x.t)===k).sort((a,b)=>a.t-b.t),out=['Resumen del '+d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+', Punta Palmares',''];
+const R=Lg.filter(x=>x.type==='recorrido');out.push('Recorridos: '+R.length);R.forEach(r=>out.push('• '+hh(r.t)+' a '+hh(r.t2)+', portón '+r.gate.toLowerCase()+'. '+(PTS.filter(p=>r.pts[p]&&r.pts[p].s!=='ok').map(p=>(r.pts[p].s==='ajena'?'Persona ajena':'Problema')+' en '+p+(r.pts[p].nota?': '+r.pts[p].nota:'')).join('; ')||'Sin novedades.')+' Adentro: '+r.adentro));
+const E2=Lg.filter(x=>x.type==='entrada');out.push('','Entradas: '+E2.length);E2.forEach(x=>out.push('• '+hh(x.t)+' '+entTxt(x)+(x.person?' · '+x.person:'')+(x.detail?' · '+x.detail:'')));
+const V=Lg.filter(x=>x.type==='evento');out.push('','Incidentes del día: '+V.length);V.forEach(x=>out.push('• '+hh(x.t)+' ['+x.kind+']'+(ub(x)?' ('+ub(x)+')':'')+' '+x.txt));
+const P=S.log.filter(x=>x.type==='evento'&&x.open);out.push('','Incidentes abiertos: '+P.length);P.forEach(x=>out.push('• '+x.txt+' ('+days(x.t)+' días)'));
+if(o===0&&S.relevo.trim())out.push('','Nota de relevo: '+S.relevo.trim());return out.join('\n')}
+function vSum(){return `<h2>Resumen</h2><div class="chips">${['Hoy','Ayer'].map((x,i)=>`<button class="chip ${off===i?'on':''}" onclick="off=${i};render()">${x}</button>`).join('')}</div>
+<div class="card"><pre id="st">${esc(sum(off))}</pre></div>
+<div class="lb">Nota de relevo (para quien siga el turno)</div><textarea placeholder="Pendientes y avisos" oninput="S.relevo=this.value;save()">${esc(S.relevo)}</textarea>
+<button class="btn" onclick="shareTxt(sum(off))">Compartir resumen</button>
+${closeP?`<div class="card"><div class="t">Cerrar el día</div><p class="mut">Se guarda como constancia fija; después solo puedes agregar aclaraciones.</p><button class="btn sm" onclick="cerrar('send')">Solo enviar</button><button class="btn sm" onclick="cerrar('save')">Solo guardar</button><button class="btn sm" onclick="cerrar('both')">Enviar y guardar</button><button class="btn link sm" onclick="closeP=false;render()">Cancelar</button></div>`:`<button class="btn ghost" onclick="closeP=true;render()">Cerrar el día</button>`}
+<h3>Cierres guardados (${S.days.length})</h3>${S.days.slice().reverse().map(c=>`<details class="card"><summary class="t">${new Date(c.t).toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} ${hh(c.t)}</summary><pre>${esc(c.text)}</pre>${c.notas.map(n=>`<div class="pv">Aclaración ${new Date(n.t).toLocaleString('es-MX')}: ${esc(n.txt)}</div>`).join('')}<button class="btn ghost sm" onclick="shareTxt(S.days.find(d=>d.id==='${c.id}').text)">Compartir</button><button class="btn ghost sm" onclick="nota('${c.id}')">Agregar aclaración</button></details>`).join('')||'<p class="mut">Aún no hay cierres.</p>'}
+<h3>Contactos de emergencia</h3>${S.emer.map((e,i)=>`<div class="chips"><a class="chip" href="tel:${esc(e.t)}">📞 ${esc(e.n)} ${esc(e.t)}</a><button class="chip" onclick="delEmer(${i})">Quitar</button></div>`).join('')}<button class="btn ghost sm" onclick="addEmer()">＋ Agregar contacto</button>
+<h3>Respaldo</h3><p class="mut">Los datos viven solo en este teléfono. Descarga respaldo seguido.</p><div class="chips"><button class="btn ghost sm" onclick="exportJSON()">Descargar respaldo</button><label class="btn ghost sm">Importar respaldo<input type="file" accept=".json" hidden onchange="importJSON(this)"></label></div>`}
+function cerrar(m){const t=sum(0);if(m!=='send'){S.days.push({id:uid(),t:Date.now(),text:t,notas:[]});if(!save())return}closeP=false;render();if(m!=='save')shareTxt(t);else toast('Cierre guardado')}
+function nota(id){const t=prompt('Aclaración (se guarda con fecha y hora):');if(!t)return;S.days.find(d=>d.id===id).notas.push({t:Date.now(),txt:t});save();render()}
+function addEmer(){const n=prompt('Nombre (ej. Supervisor, Policía)');if(!n)return;const t=prompt('Teléfono');if(!t)return;S.emer.push({n,t});save();render()}
+function delEmer(i){if(confirm('¿Quitar contacto?')){S.emer.splice(i,1);save();render()}}
+function exportJSON(){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({version:2,exportedAt:new Date().toISOString(),data:S},null,2)],{type:'application/json'}));a.href=u;a.download='guardia-respaldo-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);S.bk=Date.now();save();toast('Respaldo descargado')}
+function importJSON(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const p=JSON.parse(r.result),s=p&&p.data?p.data:p;if(!s||!Array.isArray(s.log))return toast('Archivo no válido');S=Array.isArray(s.days)?Object.assign({lots:[],log:[],rec:null,days:[],emer:[],relevo:'',bk:0},s):migrate(s);if(save()){render();toast('Respaldo restaurado')}}catch(e){toast('No se pudo leer el respaldo')}};r.readAsText(f)}
+load();render();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
