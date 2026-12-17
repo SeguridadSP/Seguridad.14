@@ -71,9 +71,9 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 function add(x){S.log.push(x);if(!save()){S.log.pop();return false}return true}
 function shrink(f){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.5))};im.onerror=()=>res(null);im.src=r.result};r.onerror=()=>res(null);r.readAsDataURL(f)})}
 function go(t){tab=t;render();scrollTo(0,0)}
-function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));$('#main').innerHTML=top()+({rec:vRec,lot:vLot,ent:vEnt,log:vLog,sum:vSum})[tab]();if(tab==='lot'&&sub==='plano'&&!F)pins();if(tab==='rec'&&S.rec)chk()}
+function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));$('#main').innerHTML=banner()+({rec:vRec,lot:vLot,ent:vEnt,log:vLog,sum:vSum})[tab]();if(tab==='lot'&&sub==='plano'&&!F)pins();if(tab==='rec'&&S.rec)chk()}
 function cleanPhone(raw){const d=String(raw||'').replace(/\D/g,'');if(d.length===10)return '52'+d;if(d.length===13&&d.startsWith('521'))return '52'+d.slice(3);return d}
-function top(){let h='';if(tab==='rec'&&!S.rec){const r=S.log.filter(x=>x.type==='recorrido').slice(-1)[0],hr=r?(Date.now()-r.t2)/36e5:null;if(hr===null||hr>3)h+=`<div class="card pend">${r?'Último recorrido hace '+Math.floor(hr)+' h':'Aún no hay recorridos registrados'}</div>`;
+function banner(){let h='';if(tab==='rec'&&!S.rec){const r=S.log.filter(x=>x.type==='recorrido').slice(-1)[0],hr=r?(Date.now()-r.t2)/36e5:null;if(hr===null||hr>3)h+=`<div class="card pend">${r?'Último recorrido hace '+Math.floor(hr)+' h':'Aún no hay recorridos registrados'}</div>`;
 const d=S.bk?days(S.bk):null;if(d===null||d>=7)h+=`<div class="card pend">${d===null?'Aún no has hecho respaldo.':'Último respaldo hace '+d+' días.'} <button class="btn sm" onclick="exportJSON()">Respaldar ahora</button></div>`}
 if(S.emer.length)h+=`<div class="chips">${S.emer.map(e=>`<a class="chip" href="tel:${esc(e.t)}">📞 ${esc(e.n)}</a>`).join('')}</div>`;return h}
 /* Compartir al grupo */
