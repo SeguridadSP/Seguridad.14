@@ -48,6 +48,7 @@ nav button.on{color:var(--ac);font-weight:700;box-shadow:inset 0 3px 0 var(--ac)
 #big{position:fixed;inset:0;background:#000d;z-index:9;display:flex;align-items:center;justify-content:center}#big img{max-width:100%;max-height:100%;border-radius:0;margin:0}
 #sheet .lr{flex-wrap:wrap}#sheet .lname{flex:1 1 55%}#sheet .th img{width:44px;height:44px;object-fit:cover;border-radius:6px;margin:0}
 .card .lrow{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:4px 0}
+.kw{display:block;font-weight:400;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.chip{text-align:left}
 #toast{position:fixed;left:16px;right:16px;bottom:76px;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:12px;font-size:14px;display:none;z-index:5}
 pre{white-space:pre-wrap;word-break:break-word;font:14px/1.5 inherit;margin:0}
 </style></head><body>
@@ -60,10 +61,10 @@ const PTS=['Portón y entrada','Lienzo norte (avenida)','Calle Palma Galilea','C
 const ENT=['Propietario','Trabajadores','Visita','Residente','Proveedor','Material','Maquinaria'];
 const INC=['Intrusión / Persona ajena','Daño / Lienzo o portón','Falla de servicio / Maquinaria','Reporte de lote / Vecinal','Otro incidente'];
 const LT=['Normal','Construcción vacía','Residente'];
-let mz=null,openM=null,more=false;
+let mz=null,openM=null,more=false,selI=0,UNDO=null;
 const MZ=[['1A',593,544],['22',758,550],['1B',905,550],['19A',1019,530],['23',1191,563],['24',1325,562],['25',1460,563],['19B',1595,563],['20',1747,638],['21',1760,1117],['2',649,734],['3',661,894],['4',650,1082],['5',650,1253],['18',1313,734],['17',1313,911],['16',1312,1082],['15',1313,1253],['6',465,1424],['7',609,1427],['8',753,1428],['9',897,1429],['10',1041,1431],['11',1186,1433],['12',1330,1435],['13',1474,1436],['14',1637,1438]].map(([m,x,y])=>({m,x:x/2384,y:y/1684}));
 let S={lots:[],log:[],rec:null,days:[],emer:[],relevo:'',bk:0},tab='rec',sub='list',q='',F=null,placing=null,zoom=1,sel=null,off=0,gate='Cerrado',closeP=false;
-let E={mode:'entrada',who:'Propietario',lots:[],man:'',lot:'',person:'',detail:'',nota:'',fotos:[]},I={kind:INC[0],lotId:'',man:'',lot:'',txt:'',fotos:[],open:true};
+let E={mode:'entrada',who:'Propietario',lots:[],man:'',lot:'',person:'',detail:'',nota:'',fotos:[],editId:null},I={kind:INC[0],lots:[],man:'',lot:'',txt:'',fotos:[],open:true,editId:null};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hh=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
@@ -72,14 +73,16 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const days=t=>Math.floor((Date.now()-t)/864e5);
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const L=id=>S.lots.find(x=>x.id===id);
-const ub=x=>[x.man?'Mza '+x.man:'',x.lot?'Lote '+x.lot:''].filter(Boolean).join(', ');
-const lb=l=>'Mza '+(l.man||'?')+' · Lote '+(l.lot||'?')+(l.prop?' · '+l.prop:'');
-const mine=(x,e)=>e.lotId===x.id||lotsOf(e).some(l=>l.id===x.id||((x.man||x.lot)&&norm(l.man)===norm(x.man)&&norm(l.lot)===norm(x.lot)));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const ub=x=>lotsTxt(x);
+const lb=r=>cap(lotsTxt(r))+(r.prop?' · '+r.prop:'');
+const mine=(x,e)=>e.lotId===x.id||lotsOf(e).some(l=>l.id===x.id||x.lots.some(it=>(it.man||it.lot)&&norm(l.man)===norm(it.man)&&norm(l.lot)===norm(it.lot)));
 const entTxt=x=>(x.type==='salida'?'Salió ':'Ingresó ')+x.who.toLowerCase()+(lotsOf(x).length?', '+lotsTxt(x):'');
 function migrate(o){const n={lots:[],log:o.log||[],rec:o.rec||null,days:[],emer:[],relevo:'',bk:0};(o.lots||[]).forEach(l=>n.lots.push({id:l.id,man:l.man,lot:l.lot,prop:l.prop||'',nombre:l.nombre||'',tel:l.tel||'',tipo:l.tipo||'Normal',kw:l.keywords||'',notes:l.priv||'',hor:l.hor||''}));
 (o.mapLots||[]).forEach(m=>{let l=n.lots.find(x=>norm(x.man)===norm(m.man)&&norm(x.lot)===norm(m.lot));if(!l){l={id:m.id,man:m.man,lot:m.lot,prop:m.owner||'',tel:m.tel||'',tipo:'Normal',kw:m.keywords||'',notes:m.notes||''};n.lots.push(l)}l.x=m.x;l.y=m.y;if(m.status==='En construcción')l.tipo='Construcción vacía'});return n}
 function load(){try{let r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r));else if(r=localStorage.getItem(OLD)){S=migrate(JSON.parse(r));save()}}catch(e){}
-if(!S.seed3){S.seed3=1;if(!S.lots.some(x=>norm(x.man)==='3'))S.lots.push({id:'av3',man:'3',lot:'Área verde',prop:'Área verde',nombre:'',tel:'',kw:'area verde parque',notes:'',tipo:'Normal',cons:'',hor:'',fotos:[],x:661/2384,y:894/1684});save()}}
+fixLots();if(!S.seed3){S.seed3=1;if(!S.lots.some(r=>r.lots.some(it=>norm(it.man)==='3')))S.lots.push({id:'av3',prop:'Área verde',nombre:'',tel:'',kw:'area verde parque',notes:'',tipo:'Normal',cons:'',hor:'',fotos:[],lots:[{man:'3',lot:'Área verde',x:661/2384,y:894/1684}]});save()}}
+function fixLots(){let c=false;S.lots.forEach(r=>{if(!r.lots){r.lots=[{man:r.man||'',lot:r.lot||'',x:r.x==null?null:r.x,y:r.y==null?null:r.y}];delete r.man;delete r.lot;delete r.x;delete r.y;c=true}});if(c)save()}
 function save(){try{localStorage.setItem(K,JSON.stringify(S));return true}catch(e){toast('Memoria llena: no se pudo guardar. Descarga un respaldo y borra fotos viejas.');return false}}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3200)}
 function add(x){S.log.push(x);if(!save()){S.log.pop();return false}return true}
@@ -109,7 +112,7 @@ if(!R){const last=S.log.filter(x=>x.type==='recorrido').slice(-1)[0];
 return `<h2>Recorrido</h2><p class="mut">Te guía punto por punto, registra GPS y no deja cerrar hasta marcar todo.</p>
 <div class="lb">Estado del portón al empezar</div><div class="chips">${['Cerrado','Abierto','Dañado'].map(x=>`<button class="chip ${gate===x?'on':''}" onclick="gate='${x}';render()">${x}</button>`).join('')}</div>
 <button class="btn ghost" onclick="testGps()">Probar GPS</button><p class="mut" id="gt"></p><button class="btn big" onclick="startRec()">Iniciar recorrido</button>
-${last?`<h3>Último recorrido</h3><div class="card"><div class="t">${new Date(last.t).toLocaleDateString('es-MX')} ${hh(last.t)}–${hh(last.t2)}</div><div class="mut">Portón ${esc(last.gate.toLowerCase())}. Adentro: ${esc(last.adentro)}</div>${sentB(last)}</div>`:''}`}
+${last?`<h3>Último recorrido</h3><div class="card"><div class="t">${new Date(last.t).toLocaleDateString('es-MX')} ${hh(last.t)}–${hh(last.t2)}</div><div class="mut">Portón ${esc(last.gate.toLowerCase())}. Adentro: ${esc(last.adentro)}</div>${sentB(last)}<button class="btn link sm" onclick="delRec('${last.id}')">Borrar</button></div>`:''}`}
 const n=PTS.filter(p=>R.pts[p]).length;
 return `<h2>Recorrido en curso</h2><div class="bar"><i style="width:${n/PTS.length*100}%"></i></div><p class="mut">${n} de ${PTS.length} puntos. Inició ${hh(R.t)}, portón ${esc(R.gate.toLowerCase())}. GPS inicial: ${R.g0?gl(R.g0):R.g0===false?'sin GPS':'buscando…'}</p>`+
 PTS.map((p,i)=>{const v=R.pts[p]||{};return `<div class="card ${v.s||''}"><div class="t">${esc(p)}</div>${v.s?`<div class="pv" id="g${i}">GPS: ${v.g?`<a href="https://maps.google.com/?q=${v.g.la},${v.g.lo}">${gl(v.g)}</a>`:v.g===false?'sin GPS':'buscando…'}</div>`:''}
@@ -124,33 +127,35 @@ function chk(){const R=S.rec,b=$('#fin');if(b)b.disabled=!(PTS.every(p=>R.pts[p]
 function finRec(){const R=S.rec;toast('Guardando recorrido…');gps(g=>{if(add({id:uid(),type:'recorrido',t:R.t,t2:Date.now(),gate:R.gate,pts:R.pts,adentro:R.adentro.trim(),g0:R.g0,g1:g||false})){S.rec=null;save();render();toast('Recorrido guardado. Ya puedes enviarlo al grupo.')}})}
 function recTxt(r){const o=['*RECORRIDO — PUNTA PALMARES*',new Date(r.t).toLocaleDateString('es-MX')+' '+hh(r.t)+' a '+hh(r.t2)+', portón '+r.gate.toLowerCase()];const nv=PTS.filter(p=>r.pts[p]&&r.pts[p].s!=='ok');nv.forEach(p=>{const v=r.pts[p];o.push('• '+(v.s==='ajena'?'Persona ajena':'Problema')+' en '+p+(v.nota?': '+v.nota:'')+(v.g?' https://maps.google.com/?q='+v.g.la+','+v.g.lo:''))});if(!nv.length)o.push('Sin novedades.');o.push('Quedaron adentro: '+r.adentro);return o.join('\n')}
 /* Lotes (directorio + plano en un solo registro) */
-function vLot(){if(F)return vForm();const s=sel&&L(sel);
+function vLot(){if(F)return vForm();
 return `<h2>Lotes</h2><div class="chips">${[['list','Lista'],['plano','Plano']].map(([k,n])=>`<button class="chip ${sub===k?'on':''}" onclick="sub='${k}';render()">${n}</button>`).join('')}</div>`+
-(sub==='plano'?vPlano()+bar():`<div class="stk"><input placeholder="Buscar manzana, lote, propietario, teléfono…" value="${esc(q)}" oninput="q=this.value;$('#ll').innerHTML=lotList()"><button class="btn sm" onclick="newLot()">＋ Lote</button></div><div id="ll">${lotList()}</div>`)}
-const hit=(x,t)=>{const h=norm([x.man,x.lot,x.prop,x.nombre,x.tel,x.kw,x.tipo,x.notes].join(' '));return t.split(/\s+/).every(w=>h.includes(w))};
-const cmpL=(a,b)=>String(a.lot).localeCompare(String(b.lot),'es',{numeric:true});
-function mzOrder(){const a=MZ.map(z=>z.m);S.lots.forEach(x=>{const m=String(x.man||'').trim();if(m&&!a.some(y=>norm(y)===norm(m)))a.push(m)});return a.sort((x,y)=>x.localeCompare(y,'es',{numeric:true}))}
-function lotRow(x){const ph=cleanPhone(x.tel),o=sel===x.id;return `<div class="card lrow${o?' sel':''}"><div class="lr"><button class="lname" onclick="tg('${x.id}')">Manzana ${esc(x.man||'?')}, lote ${esc(x.lot||'?')}</button>${x.tel?`<a class="btn sm" href="tel:${esc(x.tel)}">Llamar</a>`:'<span class="btn sm dis">Llamar</span>'}${ph?`<button class="btn ghost sm" onclick="waLot('${x.id}')">WhatsApp</button>`:'<span class="btn ghost sm dis">WhatsApp</span>'}</div>${o?detail(x):''}</div>`}
+(sub==='plano'?vPlano()+bar():`<div class="stk"><input type="search" placeholder="Buscar manzana, lote, propietario, teléfono…" value="${esc(q)}" oninput="q=this.value;$('#ll').innerHTML=lotList()"><button class="btn sm" onclick="newLot()">＋ Lote</button></div><div id="ll">${lotList()}</div>`)}
+const hit=(r,t)=>{const h=norm([r.lots.map(i=>i.man+' '+i.lot).join(' '),r.prop,r.nombre,r.tel,r.kw,r.tipo,r.notes].join(' '));return t.split(/\s+/).every(w=>h.includes(w))};
+const cmpL=(a,b)=>String(a.it.lot).localeCompare(String(b.it.lot),'es',{numeric:true});
+function mzOrder(){const a=MZ.map(z=>z.m);S.lots.forEach(r=>r.lots.forEach(it=>{const m=String(it.man||'').trim();if(m&&!a.some(y=>norm(y)===norm(m)))a.push(m)}));return a.sort((x,y)=>x.localeCompare(y,'es',{numeric:true}))}
+const rowsIn=m=>{const o=[];S.lots.forEach(r=>r.lots.forEach((it,i)=>{if(norm(it.man)===norm(m))o.push({r,it,i})}));return o.sort(cmpL)};
+function lotRow(r,i){const it=r.lots[i],ph=cleanPhone(r.tel),o=sel===r.id&&selI===i;
+return `<div class="card lrow${o?' sel':''}"><div class="lr"><button class="lname" onclick="tg('${r.id}',${i})">Manzana ${esc(it.man||'?')}, lote ${esc(it.lot||'?')}${r.kw?`<small class="kw">${esc(r.kw)}</small>`:''}</button>${r.tel?`<a class="btn sm" href="tel:${esc(r.tel)}">Llamar</a>`:'<span class="btn sm dis">Llamar</span>'}${ph?`<button class="btn ghost sm" onclick="waLot('${r.id}')">WhatsApp</button>`:'<span class="btn ghost sm dis">WhatsApp</span>'}</div>${o?detail(r):''}</div>`}
 function lotList(){const t=norm(q);
-if(t){const A=S.lots.filter(x=>hit(x,t)).sort((a,b)=>String(a.man).localeCompare(String(b.man),'es',{numeric:true})||cmpL(a,b));return A.length?A.map(lotRow).join(''):'<p class="mut">Sin resultados.</p>'}
-return mzOrder().map(m=>{const A=S.lots.filter(x=>norm(x.man)===norm(m)).sort(cmpL),o=openM===m;return `<div class="card"><div class="lr"><button class="lname" onclick="tm('${m}')">${o?'▾':'▸'} Manzana ${esc(m)} · ${A.length} ${A.length===1?'lote':'lotes'}</button><button class="btn sm" onclick="newLot();F.man='${m}';render()">＋ Lote</button></div>${o?(A.map(lotRow).join('')||'<p class="mut">Sin lotes aún.</p>'):''}</div>`}).join('')}
-function tg(id){sel=sel===id?null:id;$('#ll').innerHTML=lotList()}
+if(t){const A=[];S.lots.filter(r=>hit(r,t)).forEach(r=>r.lots.forEach((it,i)=>A.push({r,it,i})));A.sort((a,b)=>String(a.it.man).localeCompare(String(b.it.man),'es',{numeric:true})||cmpL(a,b));return A.length?A.map(o=>lotRow(o.r,o.i)).join(''):'<p class="mut">Sin resultados.</p>'}
+return mzOrder().map(m=>{const A=rowsIn(m),o=openM===m;return `<div class="card"><div class="lr"><button class="lname" onclick="tm('${m}')">${o?'▾':'▸'} Manzana ${esc(m)} · ${A.length} ${A.length===1?'lote':'lotes'}</button><button class="btn sm" onclick="newLot('${m}')">＋ Lote</button></div>${o?(A.map(a=>lotRow(a.r,a.i)).join('')||'<p class="mut">Sin lotes aún.</p>'):''}</div>`}).join('')}
+function tg(id,i){if(sel===id&&selI===i)sel=null;else{sel=id;selI=i}$('#ll').innerHTML=lotList()}
 function tm(m){openM=openM===m?null:m;sel=null;$('#ll').innerHTML=lotList()}
 function bar(){if(placing)return '';const s=sel&&L(sel);
-if(mz&&!s)return `<div id="sheet"><div class="lr"><b class="lname">Manzana ${esc(mz)} · ${S.lots.filter(x=>norm(x.man)===norm(mz)).length} lotes</b><button class="btn ghost sm" onclick="more=!more;render()">${more?'Menos':'Más'}</button><button class="btn link sm" onclick="mz=null;more=false;render()">✕</button></div>${more?mzPanel(mz):''}</div>`;
+if(mz&&!s)return `<div id="sheet"><div class="lr"><b class="lname">Manzana ${esc(mz)} · ${rowsIn(mz).length} lotes</b><button class="btn ghost sm" onclick="more=!more;render()">${more?'Menos':'Más'}</button><button class="btn link sm" onclick="mz=null;more=false;render()">✕</button></div>${more?mzPanel(mz):''}</div>`;
 if(!s)return '';const ph=cleanPhone(s.tel),f=(s.fotos||[])[0];
-return `<div id="sheet"><div class="lr">${f?`<span class="th">${imgTag(f)}</span>`:''}<b class="lname">Manzana ${esc(s.man||'?')}, lote ${esc(s.lot||'?')}</b>${s.tel?`<a class="btn sm" href="tel:${esc(s.tel)}">Llamar</a>`:'<span class="btn sm dis">Llamar</span>'}${ph?`<button class="btn ghost sm" onclick="waLot('${s.id}')">WhatsApp</button>`:'<span class="btn ghost sm dis">WhatsApp</span>'}<button class="btn ghost sm" onclick="more=!more;render()">${more?'Menos':'Más'}</button><button class="btn link sm" onclick="sel=null;more=false;render()">✕</button></div>${more?detail(s):''}</div>`}
-function regLot(id,k){const x=L(id);if(!x)return;if(k==='inc'){I.lotId=id;I.man=x.man||'';I.lot=x.lot||'';tab='log'}else{E.mode=k;E.lots=[{id,man:x.man||'',lot:x.lot||''}];tab='ent'}sel=null;more=false;render();scrollTo(0,0)}
-function selLot(id){sel=id;mz=null;more=false;render();reveal(id)}
-function reveal(id){const l=L(id),v=$('#pv');if(!l||l.x==null||!v)return;const W=v.clientWidth,H=v.clientHeight,x=PZ.x+l.x*W*PZ.s,y=PZ.y+l.y*(W/ASP)*PZ.s,m=40,b=Math.min(H-m,(window.innerHeight||800)-v.getBoundingClientRect().top-130);if(x<m)PZ.x+=m-x;if(x>W-m)PZ.x-=x-(W-m);if(y<m)PZ.y+=m-y;if(y>b)PZ.y-=y-b;applyPZ()}
+return `<div id="sheet"><div class="lr">${f?`<span class="th">${imgTag(f)}</span>`:''}<b class="lname">${esc(cap(lotsTxt(s)))}</b>${s.tel?`<a class="btn sm" href="tel:${esc(s.tel)}">Llamar</a>`:'<span class="btn sm dis">Llamar</span>'}${ph?`<button class="btn ghost sm" onclick="waLot('${s.id}')">WhatsApp</button>`:'<span class="btn ghost sm dis">WhatsApp</span>'}<button class="btn ghost sm" onclick="more=!more;render()">${more?'Menos':'Más'}</button><button class="btn link sm" onclick="sel=null;more=false;render()">✕</button></div>${more?detail(s):''}</div>`}
+function regLot(id,k){const x=L(id);if(!x)return;const ls=x.lots.map(it=>({id,man:it.man||'',lot:it.lot||''}));if(k==='inc'){I.lots=ls;tab='log'}else{E.mode=k;E.lots=ls;tab='ent'}sel=null;more=false;render();window.scrollTo(0,0)}
+function selLot(id,i){sel=id;selI=i||0;mz=null;more=false;render();reveal(id,i||0)}
+function reveal(id,i){const r=L(id),it=r&&r.lots[i],v=$('#pv');if(!it||it.x==null||!v)return;const W=v.clientWidth,H=v.clientHeight,x=PZ.x+it.x*W*PZ.s,y=PZ.y+it.y*(W/ASP)*PZ.s,m=40,b=Math.min(H-m,(window.innerHeight||800)-v.getBoundingClientRect().top-130);if(x<m)PZ.x+=m-x;if(x>W-m)PZ.x-=x-(W-m);if(y<m)PZ.y+=m-y;if(y>b)PZ.y-=y-b;applyPZ()}
 const ASP=2384/1684;let PZ={s:1,x:0,y:0},mv=0;
-function vPlano(){const n=S.lots.filter(x=>x.x!=null).length;
-return `<p class="mut">${placing?'<b>Toca en el plano dónde está el lote.</b> ':''}${n} de ${S.lots.length} lotes ubicados. Pellizca para acercar. Toca el número de una manzana para ver o crear sus lotes.</p>
+function vPlano(){const tot=S.lots.reduce((a,r)=>a+r.lots.length,0),n=S.lots.reduce((a,r)=>a+r.lots.filter(it=>it.x!=null).length,0);
+return `<p class="mut">${placing?'<b>Toca en el plano dónde está el lote.</b> ':''}${n} de ${tot} lotes ubicados. Pellizca para acercar. Toca el número de una manzana para ver o crear sus lotes.</p>
 <div class="chips"><button class="chip" onclick="zoomP(1.6)">＋ Acercar</button><button class="chip" onclick="zoomP(1/1.6)">− Alejar</button><button class="chip" onclick="PZ={s:1,x:0,y:0};applyPZ()">Plano completo</button>${placing?'<button class="chip" onclick="placing=null;render()">Cancelar</button>':''}</div>
 <div class="plan-legend"><span>Normal</span><span class="c">Construcción cerrada</span><span class="o">Construcción abierta</span><span class="i">Incidente abierto</span></div>
 <div id="pv"><div id="planStage"><img id="planImg" src="plano-punta-palmares.jpg" alt="Plano de Punta Palmares"><div id="planPins"></div></div></div>`}
 function pins(){const v=$('#pv');if(!v)return;$('#planPins').style.fontSize=(v.clientWidth*0.011*0.55)+'px';
-$('#planPins').innerHTML=MZ.map(z=>`<button class="mz${placing?' off':''}${mz===z.m?' sel':''}" style="left:${z.x*100}%;top:${z.y*100}%" onclick="if(mv<6){mz='${z.m}';sel=null;more=false;render()}">${z.m}</button>`).join('')+S.lots.filter(x=>x.x!=null).map(x=>{const c=x.tipo==='Construcción vacía'?(x.cons==='Abierta'?'o':'c'):'',i=S.log.some(e=>e.type==='evento'&&e.open&&mine(x,e))?' i':'';return `<button class="mapPin ${c}${i}${sel===x.id?' sel':''}${placing?' off':''}" style="left:${x.x*100}%;top:${x.y*100}%" onclick="if(mv<6)selLot('${x.id}')">${esc(String(x.lot||'?').slice(0,3))}</button>`}).join('');
+$('#planPins').innerHTML=MZ.map(z=>`<button class="mz${placing?' off':''}${mz===z.m?' sel':''}" style="left:${z.x*100}%;top:${z.y*100}%" onclick="if(mv<6){mz='${z.m}';sel=null;more=false;render()}">${z.m}</button>`).join('')+S.lots.map(r=>r.lots.map((it,i)=>{if(it.x==null)return '';const c=r.tipo==='Construcción vacía'?(r.cons==='Abierta'?'o':'c'):'',inc=S.log.some(e=>e.type==='evento'&&e.open&&mine(r,e))?' i':'';return `<button class="mapPin ${c}${inc}${sel===r.id&&selI===i?' sel':''}${placing?' off':''}" style="left:${it.x*100}%;top:${it.y*100}%" onclick="if(mv<6)selLot('${r.id}',${i})">${esc(String(it.lot||'?').slice(0,3))}</button>`}).join('')).join('');
 applyPZ();if(!v.dataset.b){v.dataset.b=1;bindPZ(v)}}
 function applyPZ(){const v=$('#pv'),st=$('#planStage');if(!v||!st)return;const W=v.clientWidth,H=v.clientHeight,w=W,h=W/ASP,s=PZ.s;
 PZ.x=w*s<=W?(W-w*s)/2:Math.min(0,Math.max(W-w*s,PZ.x));PZ.y=h*s<=H?(H-h*s)/2:Math.min(0,Math.max(H-h*s,PZ.y));
@@ -158,34 +163,38 @@ st.style.transform=`translate(${PZ.x}px,${PZ.y}px) scale(${s})`;v.style.setPrope
 function zoomAt(cx,cy,ns){ns=Math.max(1,Math.min(10,ns));const px=(cx-PZ.x)/PZ.s,py=(cy-PZ.y)/PZ.s;PZ.s=ns;PZ.x=cx-px*ns;PZ.y=cy-py*ns;applyPZ()}
 function zoomP(f){const v=$('#pv');if(v)zoomAt(v.clientWidth/2,v.clientHeight/2,PZ.s*f)}
 function fit(x,y,s){const v=$('#pv');if(!v)return;const W=v.clientWidth,H=v.clientHeight;PZ.s=s;PZ.x=W/2-x*W*s;PZ.y=H/2-y*(W/ASP)*s;applyPZ()}
-function goLot(id){const l=L(id);if(!l||l.x==null)return;sub='plano';sel=id;mz=null;render();fit(l.x,l.y,5)}
+function goLot(id,i){const r=L(id),it=r&&r.lots[i];if(!it||it.x==null)return;sub='plano';sel=id;selI=i;mz=null;render();fit(it.x,it.y,5)}
 function bindPZ(v){const P=new Map();let d0=1,s0=1;
 v.onpointerdown=e=>{P.set(e.pointerId,[e.clientX,e.clientY]);mv=0;if(P.size===2){const[a,b]=[...P.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1])||1;s0=PZ.s}};
 v.onpointermove=e=>{if(!P.has(e.pointerId))return;const o=P.get(e.pointerId),r=v.getBoundingClientRect();
 if(P.size===1){PZ.x+=e.clientX-o[0];PZ.y+=e.clientY-o[1];mv+=Math.abs(e.clientX-o[0])+Math.abs(e.clientY-o[1]);P.set(e.pointerId,[e.clientX,e.clientY]);applyPZ()}
 else{P.set(e.pointerId,[e.clientX,e.clientY]);const[a,b]=[...P.values()];mv=99;zoomAt((a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top,s0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0)}};
 v.onpointerup=v.onpointercancel=e=>{const was=P.size;P.delete(e.pointerId);if(e.type==='pointerup'&&was===1&&mv<6&&placing)placeAt(e.clientX,e.clientY)}}
-function placeAt(cx,cy){const r=$('#planImg').getBoundingClientRect(),l=L(placing);if(!l)return;const k=n=>Math.max(0,Math.min(1,n));l.x=k((cx-r.left)/r.width);l.y=k((cy-r.top)/r.height);sel=placing;placing=null;save();toast('Ubicación guardada');render()}
+function placeAt(cx,cy){const p=placing,r=L(p.id),it=r&&r.lots[p.i];if(!it)return;const g=$('#planImg').getBoundingClientRect(),k=n=>Math.max(0,Math.min(1,n));it.x=k((cx-g.left)/g.width);it.y=k((cy-g.top)/g.height);sel=p.id;selI=p.i;placing=null;save();toast('Ubicación guardada');render()}
 function detail(x){const h=S.log.filter(e=>mine(x,e)).sort((a,b)=>b.t-a.t).slice(0,15),ph=cleanPhone(x.tel),cv=x.tipo==='Construcción vacía';
-return `<div class="card sel"><div class="t">Mza ${esc(x.man||'?')} · Lote ${esc(x.lot||'?')}${x.tipo!=='Normal'?' · '+esc(x.tipo):''}</div><div>${esc(x.prop||'Sin propietario')}</div>${x.nombre?`<div class="mut">A nombre de: ${esc(x.nombre)}</div>`:''}${x.hor?`<div class="mut">Horario: ${esc(x.hor)}</div>`:''}${x.kw?`<div class="pv">Palabras clave: ${esc(x.kw)}</div>`:''}${x.notes?`<div class="pv">Privada: ${esc(x.notes)}</div>`:''}
+return `<div class="card sel"><div class="t">${esc(cap(lotsTxt(x)))}${x.tipo!=='Normal'?' · '+esc(x.tipo):''}</div><div>${esc(x.prop||'Sin propietario')}</div>${x.nombre?`<div class="mut">A nombre de: ${esc(x.nombre)}</div>`:''}${x.hor?`<div class="mut">Horario: ${esc(x.hor)}</div>`:''}${x.kw?`<div class="pv">Palabras clave: ${esc(x.kw)}</div>`:''}${x.notes?`<div class="pv">Privada: ${esc(x.notes)}</div>`:''}
 ${cv?`<div class="lb">Construcción: ${esc(x.cons||'sin revisar')}</div><div class="chips">${['Cerrada','Abierta'].map(v=>`<button class="chip ${x.cons===v?'on'+(v==='Abierta'?' bad':''):''}" onclick="setCons('${x.id}','${v}')">${v}</button>`).join('')}</div>`:''}
-<div class="chips"><button class="btn sm" onclick="regLot('${x.id}','entrada')">Registrar ingreso</button><button class="btn sm" onclick="regLot('${x.id}','salida')">Registrar salida</button><button class="btn sm" onclick="regLot('${x.id}','inc')">Registrar incidente</button></div><div class="chips">${x.tel?`<a class="btn sm" href="tel:${esc(x.tel)}">Llamar</a>`:''}${ph?`<button class="btn ghost sm" onclick="waLot('${x.id}')">WhatsApp</button>`:''}${x.x!=null?`<button class="btn sm" onclick="goLot('${x.id}')">Ir al lote</button>`:''}<button class="btn ghost sm" onclick="editLot('${x.id}')">Editar</button><button class="btn ghost sm" onclick="placing='${x.id}';sub='plano';render();scrollTo(0,0)">${x.x==null?'Ubicar en el plano':'Mover en el plano'}</button>${x.x!=null?`<button class="btn link sm" onclick="L('${x.id}').x=null;save();render()">Quitar del plano</button>`:''}<button class="btn link sm" onclick="sel=null;render()">Cerrar</button></div>
-${x.x==null?'<div class="pv">Sin ubicar en el plano</div>':''}<div class="thumbs">${(x.fotos||[]).map(imgTag).join('')}</div><div class="lb">Historial</div>${h.map(e=>`<div class="pv">${new Date(e.t).toLocaleDateString('es-MX')} ${hh(e.t)} · ${(e.type==='entrada'||e.type==='salida')?esc(entTxt(e)):e.type==='evento'?'['+esc(e.kind)+'] '+esc(e.txt):''}</div>`).join('')||'<div class="pv">Sin registros</div>'}</div>`}
-function mzPanel(m){const A=S.lots.filter(x=>norm(x.man)===norm(m)).sort((a,b)=>String(a.lot).localeCompare(String(b.lot),'es',{numeric:true}));
-return `<div class="card sel"><div class="t">Manzana ${esc(m)} · ${A.length} lotes registrados</div><div class="chips"><button class="btn sm" onclick="newLot();F.man='${m}';render()">Agregar lote</button><button class="btn ghost sm" onclick="mkLots('${m}')">Crear lotes 1 a N</button><button class="btn link sm" onclick="mz=null;render()">Cerrar</button></div><div class="chips">${A.map(x=>`<button class="chip" onclick="sel='${x.id}';render()">Lote ${esc(x.lot||'?')}${x.prop?' · '+esc(x.prop):''}</button>`).join('')}</div></div>`}
-function mkLots(m){const n=parseInt(prompt('¿Cuántos lotes tiene la manzana '+m+'?'),10);if(!n||n<1||n>120)return;let c=0;for(let i=1;i<=n;i++){if(!S.lots.some(x=>norm(x.man)===norm(m)&&norm(x.lot)===String(i))){S.lots.push({id:uid()+i,man:m,lot:String(i),prop:'',nombre:'',tel:'',kw:'',notes:'',tipo:'Normal',cons:'',hor:''});c++}}if(save()){render();toast(c+' lotes creados en la manzana '+m)}}
+<div class="chips"><button class="btn sm" onclick="regLot('${x.id}','entrada')">Registrar ingreso</button><button class="btn sm" onclick="regLot('${x.id}','salida')">Registrar salida</button><button class="btn sm" onclick="regLot('${x.id}','inc')">Registrar incidente</button></div>
+<div class="chips">${x.tel?`<a class="btn sm" href="tel:${esc(x.tel)}">Llamar</a>`:''}${ph?`<button class="btn ghost sm" onclick="waLot('${x.id}')">WhatsApp</button>`:''}<button class="btn ghost sm" onclick="editLot('${x.id}')">Editar</button><button class="btn link sm" onclick="sel=null;more=false;render()">Cerrar</button></div>
+<div class="lb">Lotes en el plano</div>${x.lots.map((it,i)=>`<div class="lr"><span class="lname">Manzana ${esc(it.man||'?')}, lote ${esc(it.lot||'?')}${it.x==null?' · sin ubicar':''}</span>${it.x!=null?`<button class="btn sm" onclick="goLot('${x.id}',${i})">Ir</button>`:''}<button class="btn ghost sm" onclick="placing={id:'${x.id}',i:${i}};sub='plano';render();window.scrollTo(0,0)">${it.x==null?'Ubicar':'Mover'}</button>${it.x!=null?`<button class="btn link sm" onclick="L('${x.id}').lots[${i}].x=null;save();render()">Quitar</button>`:''}</div>`).join('')}
+<div class="thumbs">${(x.fotos||[]).map(imgTag).join('')}</div><div class="lb">Historial</div>${h.map(e=>`<div class="pv">${new Date(e.t).toLocaleDateString('es-MX')} ${hh(e.t)} · ${(e.type==='entrada'||e.type==='salida')?esc(entTxt(e)):e.type==='evento'?'['+esc(e.kind)+'] '+esc(e.txt):''}</div>`).join('')||'<div class="pv">Sin registros</div>'}</div>`}
+function mzPanel(m){const A=rowsIn(m);return `<div class="card sel"><div class="t">Manzana ${esc(m)} · ${A.length} lotes</div><div class="chips"><button class="btn sm" onclick="newLot('${m}')">Agregar lote</button><button class="btn ghost sm" onclick="mkLots('${m}')">Crear lotes 1 a N</button></div><div class="chips">${A.map(a=>`<button class="chip" onclick="sel='${a.r.id}';selI=${a.i};render()">Lote ${esc(a.it.lot||'?')}${a.r.prop?' · '+esc(a.r.prop):''}</button>`).join('')}</div></div>`}
+function mkLots(m){const n=parseInt(prompt('¿Cuántos lotes tiene la manzana '+m+'?'),10);if(!n||n<1||n>120)return;let c=0;for(let i=1;i<=n;i++){if(!rowsIn(m).some(a=>norm(a.it.lot)===String(i))){S.lots.push({id:uid()+i,prop:'',nombre:'',tel:'',kw:'',notes:'',tipo:'Normal',cons:'',hor:'',fotos:[],lots:[{man:m,lot:String(i),x:null,y:null}]});c++}}if(save()){render();toast(c+' lotes creados en la manzana '+m)}}
 function setCons(id,v){L(id).cons=v;save();render()}
 function waLot(id){const x=L(id),u=ub(x);window.open(`https://wa.me/${cleanPhone(x.tel)}?text=${encodeURIComponent(`Hola ${x.prop||'propietario'}, le saludamos de guardia Punta Palmares${u?' ('+u+')':''}.`)}`,'_blank','noopener')}
-function newLot(){F={id:uid(),man:'',lot:'',prop:'',nombre:'',tel:'',kw:'',notes:'',tipo:'Normal',cons:'',hor:'',fotos:[],nuevo:1};render()}
-function editLot(id){F={...L(id)};F.fotos=(F.fotos||[]).slice();render()}
+function newLot(m){F={id:uid(),prop:'',nombre:'',tel:'',kw:'',notes:'',tipo:'Normal',cons:'',hor:'',fotos:[],lots:[{man:m||'',lot:'',x:null,y:null}],nuevo:1};render()}
+function editLot(id){F={...L(id)};F.fotos=(F.fotos||[]).slice();F.lots=F.lots.map(it=>({...it}));render()}
 function vForm(){const f=(k,ph,t)=>`<input placeholder="${ph}" ${t||''} value="${esc(F[k])}" oninput="F.${k}=this.value">`;
-return `<h2>${F.nuevo?'Nuevo lote':'Editar lote'}</h2><div class="row2">${f('man','Manzana')}${f('lot','Lote')}</div>${f('prop','Propietario')}${f('nombre','A nombre de quién está el lote')}${f('tel','Teléfono (10 dígitos)','type="tel" inputmode="tel"')}${f('kw','Palabras clave separadas por coma')}
+return `<h2>${F.nuevo?'Nuevo registro':'Editar registro'}</h2>${f('prop','Propietario')}${f('nombre','A nombre de quién está')}${f('tel','Teléfono (10 dígitos)','type="tel" inputmode="tel"')}${f('kw','Palabras clave separadas por coma')}
+<div class="lb">Lotes de este dueño</div>${F.lots.map((it,i)=>`<div class="row2"><input placeholder="Manzana" value="${esc(it.man)}" oninput="F.lots[${i}].man=this.value"><input placeholder="Lote" value="${esc(it.lot)}" oninput="F.lots[${i}].lot=this.value"></div><div class="chips"><button class="chip" onclick="locate(${i})">${it.x==null?'Ubicar en el plano':'Mover en el plano'}</button>${F.lots.length>1?`<button class="chip" onclick="F.lots.splice(${i},1);render()">Quitar este lote</button>`:''}</div>`).join('')}
+<button class="btn ghost sm" onclick="F.lots.push({man:F.lots[F.lots.length-1].man,lot:'',x:null,y:null});render()">＋ Agregar otro lote</button>
 <div class="lb">Tipo</div><div class="chips">${LT.map(x=>`<button class="chip ${F.tipo===x?'on':''}" onclick="F.tipo='${x}';render()">${x}</button>`).join('')}</div>${F.tipo==='Residente'?f('hor','Horario habitual'):''}
-<textarea placeholder="Notas privadas (no salen en reportes)" oninput="F.notes=this.value">${esc(F.notes)}</textarea>
-${fotoBtn('F',3)}<button class="btn" onclick="saveLot()">Guardar</button><button class="btn ghost" onclick="locate()">Guardar y ubicar en el plano</button>${F.nuevo?'':'<button class="btn link" id="dl" onclick="delLot()">Eliminar lote</button>'}<button class="btn link" onclick="F=null;render()">Cancelar</button>`}
-function upsert(){if(!F.man.trim()&&!F.lot.trim()&&!F.prop.trim()){toast('Pon manzana, lote o propietario');return false}['man','lot','prop','tel'].forEach(k=>F[k]=String(F[k]).trim());const r={...F};delete r.nuevo;const i=S.lots.findIndex(x=>x.id===r.id);if(i<0)S.lots.push(r);else S.lots[i]=r;return save()}
-function saveLot(){if(upsert()){sel=F.id;F=null;render();toast('Lote guardado')}}
-function locate(){if(upsert()){placing=F.id;F=null;sub='plano';render();scrollTo(0,0)}}
+<textarea placeholder="Notas privadas (no salen en reportes)" oninput="F.notes=this.value">${esc(F.notes)}</textarea>${fotoBtn('F',3)}
+<button class="btn" onclick="saveLot()">Guardar</button>${F.nuevo?'':'<button class="btn link" id="dl" onclick="delLot()">Eliminar registro</button>'}<button class="btn link" onclick="F=null;render()">Cancelar</button>`}
+const nb=it=>String(it.man).trim()||String(it.lot).trim();
+function upsert(){if(!F.lots.some(nb)){toast('Pon manzana y lote');return false}F.lots=F.lots.filter(nb).map(it=>({...it,man:String(it.man).trim(),lot:String(it.lot).trim()}));['prop','tel'].forEach(k=>F[k]=String(F[k]).trim());const r={...F};delete r.nuevo;const i=S.lots.findIndex(x=>x.id===r.id);if(i<0)S.lots.push(r);else S.lots[i]=r;return save()}
+function saveLot(){if(upsert()){sel=F.id;selI=0;F=null;render();toast('Guardado')}}
+function locate(i){if(!nb(F.lots[i]))return toast('Pon manzana y lote primero');const j=F.lots.slice(0,i).filter(nb).length;if(upsert()){placing={id:F.id,i:j};F=null;sub='plano';render();window.scrollTo(0,0)}}
 function delLot(){const b=$('#dl');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Toca otra vez para eliminar';return}S.lots=S.lots.filter(x=>x.id!==F.id);sel=null;save();F=null;render()}
 /* Fotos (IndexedDB) */
 let DB=null;const FC=new Map();
@@ -205,40 +214,59 @@ async function migFotos(){let ch=false;try{for(const x of S.log){if(typeof x.fot
 /* Lotes en registros */
 function lotsOf(x){return x.lots||((x.man||x.lot)?[{man:x.man,lot:x.lot,id:x.lotId||''}]:[])}
 const lk=x=>lotsOf(x).map(l=>norm(l.man)+'-'+norm(l.lot)).sort().join(',');
-const mk=(m,l)=>({man:m.trim(),lot:l.trim(),id:(S.lots.find(z=>norm(z.man)===norm(m)&&norm(z.lot)===norm(l))||{}).id||''});
+const mk=(m,l)=>({man:m.trim(),lot:l.trim(),id:(S.lots.find(z=>z.lots.some(it=>norm(it.man)===norm(m)&&norm(it.lot)===norm(l)))||{}).id||''});
 const jn=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
 function lotsTxt(x){const g={};lotsOf(x).forEach(l=>{const m=l.man||'sin dato';(g[m]=g[m]||[]).push(l.lot||'sin dato')});return Object.keys(g).map(m=>'manzana '+m+', lote'+(g[m].length>1?'s':'')+' '+jn(g[m])).join('; ')}
-function matches(v,box,D){const t=norm(v),a=t?S.lots.filter(x=>hit(x,t)).slice(0,8):[];$(box).innerHTML=a.map(x=>`<button class="chip" onclick="pick('${x.id}','${D}')">${esc(lb(x))}</button>`).join('')||'<span class="pv">Sin coincidencias; captura manzana y lote a mano.</span>'}
-function pick(id,D){const x=L(id);if(D==='E'){if(!E.lots.some(l=>l.id===id))E.lots.push({id,man:x.man||'',lot:x.lot||''})}else{I.lotId=id;I.man=x.man||'';I.lot=x.lot||''}render()}
+const newI=k=>({kind:k||INC[0],lots:[],man:'',lot:'',txt:'',fotos:[],open:true,editId:null});
+const OD=k=>k==='E'?E:I;
+function buscaLote(v,box,D){const t=norm(v),a=t?S.lots.filter(r=>hit(r,t)).slice(0,8):[];$(box).innerHTML=a.map(r=>`<button class="chip" onclick="pick('${r.id}','${D}')">${esc(lb(r))}${r.kw?`<small class="kw">${esc(r.kw)}</small>`:''}</button>`).join('')||'<span class="pv">Sin coincidencias; captura manzana y lote a mano.</span>'}
+function pick(id,D){const x=L(id),o=OD(D);x.lots.forEach(it=>{if(!o.lots.some(l=>norm(l.man)===norm(it.man)&&norm(l.lot)===norm(it.lot)))o.lots.push({id,man:it.man||'',lot:it.lot||''})});render()}
+const lotChips=k=>{const o=OD(k);return o.lots.length?`<div class="chips">${o.lots.map((l,n)=>`<button class="chip on" onclick="${k}.lots.splice(${n},1);render()">Mza ${esc(l.man||'?')} · Lote ${esc(l.lot||'?')} ✕</button>`).join('')}</div>`:''};
+function addManual(k){const o=OD(k);if(!o.man.trim()&&!o.lot.trim())return toast('Escribe manzana y lote');o.lots.push(mk(o.man,o.lot));o.man='';o.lot='';render()}
+const eb=x=>`<button class="btn link sm" onclick="editRec('${x.id}')">Editar</button><button class="btn link sm" onclick="delRec('${x.id}')">Borrar</button>`;
 /* Entradas y salidas */
 const inside=()=>S.log.filter(x=>x.type==='entrada'&&!x.out&&Date.now()-x.t<864e5).reverse();
 function vEnt(){const hoy=S.log.filter(x=>(x.type==='entrada'||x.type==='salida')&&dk(x.t)===dk(Date.now())).reverse(),ins=inside(),sal=E.mode==='salida',i=(k,ph)=>`<input placeholder="${ph}" value="${esc(E[k])}" oninput="E.${k}=this.value">`;
 return `<h2>Entradas y salidas</h2><div class="card ${ins.length?'ok':''}"><div class="t">Adentro ahora (${ins.length})</div>${ins.map(x=>`<div style="margin-top:6px">${hh(x.t)} ${esc(entTxt(x))}${x.person?' · '+esc(x.person):''} <button class="btn ghost sm" onclick="salio('${x.id}')">Salió</button></div>`).join('')||'<div class="pv">Nadie registrado adentro</div>'}</div>
-<div class="chips">${[['entrada','Entrada'],['salida','Salida']].map(([k,n])=>`<button class="chip ${E.mode===k?'on':''}" onclick="E.mode='${k}';render()">${n}</button>`).join('')}</div>
-<input placeholder="Buscar lote: propietario, manzana, palabra clave" oninput="matches(this.value,'#em','E')"><div id="em"></div>
-${E.lots.length?`<div class="chips">${E.lots.map((l,k)=>`<button class="chip on" onclick="E.lots.splice(${k},1);render()">Mza ${esc(l.man||'?')} · Lote ${esc(l.lot||'?')} ✕</button>`).join('')}</div>`:''}
+${E.editId?'<div class="card pend">Editando un registro. <button class="btn sm" onclick="cancelEdit()">Cancelar</button></div>':`<div class="chips">${[['entrada','Entrada'],['salida','Salida']].map(([k,n])=>`<button class="chip ${E.mode===k?'on':''}" onclick="E.mode='${k}';render()">${n}</button>`).join('')}</div>`}
+<input type="search" placeholder="Buscar lote: propietario, manzana, palabra clave" oninput="buscaLote(this.value,'#em','E')"><div id="em"></div>${lotChips('E')}
 <div class="chips">${ENT.map(x=>`<button class="chip ${E.who===x?'on':''}" onclick="E.who='${x}';render()">${x}</button>`).join('')}</div>
-<div class="row2">${i('man','Manzana')}${i('lot','Lote')}</div><button class="btn ghost sm" onclick="addManual()">＋ Agregar otro lote</button>
+<div class="row2">${i('man','Manzana')}${i('lot','Lote')}</div><button class="btn ghost sm" onclick="addManual('E')">＋ Agregar otro lote</button>
 ${i('person','Nombre de persona / proveedor')}${i('detail','Material, cantidad o maquinaria')}${i('nota','Motivo, empresa, placa u observaciones')}${fotoBtn('E',3)}
-<button class="btn big" onclick="addEnt()">${sal?'Registrar salida':'Registrar ingreso'}</button>${sal?'':'<button class="btn ghost" onclick="repeat()">Repetir último ingreso</button>'}
-<h3>Hoy (${hoy.length})</h3>${hoy.map(x=>`<div class="card"><span class="t">${hh(x.t)}</span> ${esc(entTxt(x))}<div>${esc(x.person||'')}${x.detail?' · '+esc(x.detail):''}</div>${x.nota?`<div class="pv">${esc(x.nota)}</div>`:''}<div class="thumbs">${photosOf(x).map(imgTag).join('')}</div>${x.type==='entrada'&&!x.out?`<button class="btn ghost sm" onclick="salio('${x.id}')">Salió</button>`:''}${sentB(x)}</div>`).join('')||'<p class="mut">Todavía no hay movimientos hoy.</p>'}`}
-function addManual(){if(!E.man.trim()&&!E.lot.trim())return toast('Escribe manzana y lote');E.lots.push(mk(E.man,E.lot));E.man='';E.lot='';render()}
-function addEnt(){const sal=E.mode==='salida',ls=E.lots.slice();if(E.man.trim()||E.lot.trim())ls.push(mk(E.man,E.lot));
-const x={id:uid(),type:sal?'salida':'entrada',t:Date.now(),who:E.who,lots:ls,person:E.person.trim(),detail:E.detail.trim(),nota:E.nota.trim(),fotos:E.fotos};
-if(add(x)){if(sal)S.log.forEach(e=>{if(e.type==='entrada'&&!e.out&&e.who===x.who&&lk(e)===lk(x))e.out=x.t});save();E={...E,lots:[],man:'',lot:'',person:'',detail:'',nota:'',fotos:[]};render();toast(sal?'Salida registrada':'Ingreso registrado')}}
-function repeat(){const x=S.log.filter(e=>e.type==='entrada').slice(-1)[0];if(!x)return toast('Aún no hay ingresos');E={mode:'entrada',who:x.who,lots:lotsOf(x).slice(),man:'',lot:'',person:x.person||'',detail:x.detail||'',nota:x.nota||'',fotos:[]};render();toast('Revisa y toca Registrar ingreso')}
+<button class="btn big" onclick="addEnt()">${E.editId?'Guardar cambios':sal?'Registrar salida':'Registrar ingreso'}</button>${sal||E.editId?'':'<button class="btn ghost" onclick="repeat()">Repetir último ingreso</button>'}
+<h3>Hoy (${hoy.length})</h3>${hoy.map(x=>`<div class="card"><span class="t">${hh(x.t)}</span> ${esc(entTxt(x))}<div>${esc(x.person||'')}${x.detail?' · '+esc(x.detail):''}</div>${x.nota?`<div class="pv">${esc(x.nota)}</div>`:''}<div class="thumbs">${photosOf(x).map(imgTag).join('')}</div>${x.type==='entrada'&&!x.out?`<button class="btn ghost sm" onclick="salio('${x.id}')">Salió</button>`:''}${sentB(x)}${eb(x)}</div>`).join('')||'<p class="mut">Todavía no hay movimientos hoy.</p>'}`}
+function addEnt(){const ls=E.lots.slice();if(E.man.trim()||E.lot.trim())ls.push(mk(E.man,E.lot));const reset={lots:[],man:'',lot:'',person:'',detail:'',nota:'',fotos:[],editId:null};
+if(E.editId){const x=S.log.find(y=>y.id===E.editId);if(x){Object.assign(x,{who:E.who,lots:ls,person:E.person.trim(),detail:E.detail.trim(),nota:E.nota.trim(),fotos:E.fotos});delete x.man;delete x.lot;delete x.lotId;save()}E={...E,...reset};render();toast('Cambios guardados');return}
+const sal=E.mode==='salida',x={id:uid(),type:sal?'salida':'entrada',t:Date.now(),who:E.who,lots:ls,person:E.person.trim(),detail:E.detail.trim(),nota:E.nota.trim(),fotos:E.fotos};
+if(add(x)){if(sal)S.log.forEach(e=>{if(e.type==='entrada'&&!e.out&&e.who===x.who&&lk(e)===lk(x))e.out=x.t});save();E={...E,...reset};render();toast(sal?'Salida registrada':'Ingreso registrado')}}
+function repeat(){const x=S.log.filter(e=>e.type==='entrada').slice(-1)[0];if(!x)return toast('Aún no hay ingresos');E={mode:'entrada',who:x.who,lots:lotsOf(x).map(l=>({...l})),man:'',lot:'',person:x.person||'',detail:x.detail||'',nota:x.nota||'',fotos:[],editId:null};render();toast('Revisa y toca Registrar ingreso')}
 function salio(id){const e=S.log.find(y=>y.id===id);if(!e)return;e.out=Date.now();if(add({id:uid(),type:'salida',t:e.out,who:e.who,lots:lotsOf(e),person:e.person||'',detail:e.detail||'',nota:'',fotos:[],ref:e.id})){save();render();toast('Salida registrada. Ya puedes enviarla al grupo.')}}
 /* Incidentes */
-function vLog(){const op=S.log.filter(x=>x.type==='evento'&&x.open).reverse(),ev=S.log.filter(x=>x.type==='evento'&&!x.open).reverse().slice(0,25),l=I.lotId&&L(I.lotId);
-const card=(x,o)=>`<div class="card ${o?'pend':''}"><span class="t">${new Date(x.t).toLocaleDateString('es-MX',{day:'numeric',month:'short'})} ${hh(x.t)}</span><span class="badge">${esc(x.kind)}</span>${o?` · abierto hace ${days(x.t)} días`:''}${ub(x)?`<div class="mut">Ubicación: ${esc(ub(x))}</div>`:''}<div>${esc(x.txt)}</div><div class="thumbs">${photosOf(x).map(imgTag).join('')}</div>${sentB(x)}${o?`<button class="btn ghost sm" onclick="resolve('${x.id}')">Marcar resuelto</button>`:''}</div>`;
-return `<h2>Incidentes</h2><div class="chips">${INC.map(t=>`<button class="chip ${I.kind===t?'on':''}" onclick="I.kind='${t}';render()">${t}</button>`).join('')}</div>
-<input placeholder="Buscar lote (propietario, palabra clave)" oninput="matches(this.value,'#im','I')"><div id="im"></div>${l?`<div class="pv">Lote: ${esc(lb(l))}</div>`:''}
-<div class="row2"><input placeholder="Manzana (opcional)" value="${esc(I.man)}" oninput="I.man=this.value"><input placeholder="Lote (opcional)" value="${esc(I.lot)}" oninput="I.lot=this.value"></div>
+function vLog(){const op=S.log.filter(x=>x.type==='evento'&&x.open).reverse(),ev=S.log.filter(x=>x.type==='evento'&&!x.open).reverse().slice(0,25);
+const card=(x,o)=>`<div class="card ${o?'pend':''}"><span class="t">${new Date(x.t).toLocaleDateString('es-MX',{day:'numeric',month:'short'})} ${hh(x.t)}</span><span class="badge">${esc(x.kind)}</span>${o?` · abierto hace ${days(x.t)} días`:''}${ub(x)?`<div class="mut">Ubicación: ${esc(ub(x))}</div>`:''}<div>${esc(x.txt)}</div><div class="thumbs">${photosOf(x).map(imgTag).join('')}</div>${sentB(x)}${o?`<button class="btn ghost sm" onclick="resolve('${x.id}')">Marcar resuelto</button>`:''}${eb(x)}</div>`;
+return `<h2>Incidentes</h2>${I.editId?'<div class="card pend">Editando un incidente. <button class="btn sm" onclick="cancelEdit()">Cancelar</button></div>':''}<div class="chips">${INC.map(t=>`<button class="chip ${I.kind===t?'on':''}" onclick="I.kind='${t}';render()">${t}</button>`).join('')}</div>
+<input type="search" placeholder="Buscar lote (propietario, palabra clave)" oninput="buscaLote(this.value,'#im','I')"><div id="im"></div>${lotChips('I')}
+<div class="row2"><input placeholder="Manzana" value="${esc(I.man)}" oninput="I.man=this.value"><input placeholder="Lote" value="${esc(I.lot)}" oninput="I.lot=this.value"></div><button class="btn ghost sm" onclick="addManual('I')">＋ Agregar otro lote</button>
 <textarea placeholder="Qué ocurrió, hora exacta, personas o daños" oninput="I.txt=this.value">${esc(I.txt)}</textarea>${fotoBtn('I',6)}
 <label style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="checkbox" style="width:22px;height:22px;margin:0" ${I.open?'checked':''} onchange="I.open=this.checked"> Dejar como pendiente abierto</label>
-<button class="btn" onclick="addLog()">Guardar incidente</button><h3>Abiertos (${op.length})</h3>${op.map(x=>card(x,1)).join('')||'<p class="mut">No hay incidentes abiertos.</p>'}<h3>Recientes</h3>${ev.map(x=>card(x,0)).join('')||'<p class="mut">Sin incidentes cerrados.</p>'}`}
-function addLog(){const t=I.txt.trim();if(!t&&!I.fotos.length)return toast('Escribe una descripción o toma una foto');if(add({id:uid(),type:'evento',t:Date.now(),kind:I.kind,man:I.man.trim(),lot:I.lot.trim(),lotId:I.lotId,txt:t,fotos:I.fotos,open:I.open})){I={kind:I.kind,lotId:'',man:'',lot:'',txt:'',fotos:[],open:true};render();toast('Incidente guardado. Ya puedes enviarlo al grupo.')}}
+<button class="btn" onclick="addLog()">${I.editId?'Guardar cambios':'Guardar incidente'}</button><h3>Abiertos (${op.length})</h3>${op.map(x=>card(x,1)).join('')||'<p class="mut">No hay incidentes abiertos.</p>'}<h3>Recientes</h3>${ev.map(x=>card(x,0)).join('')||'<p class="mut">Sin incidentes cerrados.</p>'}`}
+function addLog(){const t=I.txt.trim(),ls=I.lots.slice();if(I.man.trim()||I.lot.trim())ls.push(mk(I.man,I.lot));if(!t&&!I.fotos.length)return toast('Escribe una descripción o toma una foto');
+if(I.editId){const x=S.log.find(y=>y.id===I.editId);if(x){Object.assign(x,{kind:I.kind,lots:ls,txt:t,fotos:I.fotos,open:I.open});delete x.man;delete x.lot;delete x.lotId;save()}I=newI(I.kind);render();toast('Cambios guardados');return}
+if(add({id:uid(),type:'evento',t:Date.now(),kind:I.kind,lots:ls,txt:t,fotos:I.fotos,open:I.open})){I=newI(I.kind);render();toast('Incidente guardado. Ya puedes enviarlo al grupo.')}}
 function resolve(id){const x=S.log.find(y=>y.id===id);if(x){x.open=false;x.closed=Date.now();save();render()}}
+/* Editar y borrar */
+function editRec(id){const x=S.log.find(y=>y.id===id);if(!x)return;
+if(x.type==='evento'){I={kind:x.kind,lots:lotsOf(x).map(l=>({...l})),man:'',lot:'',txt:x.txt||'',fotos:photosOf(x).slice(),open:!!x.open,editId:id};tab='log'}
+else{E={mode:x.type,who:x.who,lots:lotsOf(x).map(l=>({...l})),man:'',lot:'',person:x.person||'',detail:x.detail||'',nota:x.nota||'',fotos:photosOf(x).slice(),editId:id};tab='ent'}
+render();window.scrollTo(0,0)}
+function cancelEdit(){if(tab==='log')I=newI(I.kind);else E={...E,editId:null,lots:[],man:'',lot:'',person:'',detail:'',nota:'',fotos:[]};render()}
+function delRec(id){const x=S.log.find(y=>y.id===id);if(!x)return;const sal=x.type==='entrada'?S.log.filter(y=>y.type==='salida'&&y.ref===id):[];
+if(!confirm('¿Borrar este registro'+(sal.length?' y su salida':'')+'?'))return;
+const gone=[x,...sal];UNDO={gone,ref:x.type==='salida'?x.ref:null};S.log=S.log.filter(y=>!gone.includes(y));
+if(UNDO.ref){const e=S.log.find(y=>y.id===UNDO.ref);if(e){UNDO.out=e.out;e.out=null}}
+save();render();showUndo('Registro borrado')}
+function undo(){if(!UNDO)return;S.log.push(...UNDO.gone);S.log.sort((a,b)=>a.t-b.t);if(UNDO.ref){const e=S.log.find(y=>y.id===UNDO.ref);if(e)e.out=UNDO.out}UNDO=null;save();render();toast('Registro restaurado')}
+function showUndo(m){const t=$('#toast');t.innerHTML=esc(m)+' <button style="margin-left:12px;padding:8px 14px;border:0;border-radius:8px;font:inherit;font-weight:700" onclick="undo()">Deshacer</button>';t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>{t.style.display='none';UNDO=null},9000)}
 /* Resumen, cierre del día, relevo, emergencias, respaldo */
 function sum(o){const d=new Date(Date.now()-o*864e5),k=dk(d),Lg=S.log.filter(x=>dk(x.t)===k).sort((a,b)=>a.t-b.t),out=['Resumen del '+d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+', Punta Palmares',''];
 const R=Lg.filter(x=>x.type==='recorrido');out.push('Recorridos: '+R.length);R.forEach(r=>out.push('• '+hh(r.t)+' a '+hh(r.t2)+', portón '+r.gate.toLowerCase()+'. '+(PTS.filter(p=>r.pts[p]&&r.pts[p].s!=='ok').map(p=>(r.pts[p].s==='ajena'?'Persona ajena':'Problema')+' en '+p+(r.pts[p].nota?': '+r.pts[p].nota:'')).join('; ')||'Sin novedades.')+' Adentro: '+r.adentro));
@@ -261,7 +289,7 @@ function addEmer(){const n=prompt('Nombre (ej. Supervisor, Policía)');if(!n)ret
 function delEmer(i){if(confirm('¿Quitar contacto?')){S.emer.splice(i,1);save();render()}}
 async function exportJSON(){const ids=new Set();S.log.forEach(x=>photosOf(x).forEach(i=>{if(!i.startsWith('data:'))ids.add(i)}));S.lots.forEach(x=>(x.fotos||[]).forEach(i=>ids.add(i)));const fotos={};for(const i of ids){try{const d=await fget(i);if(d)fotos[i]=d}catch(e){}}
 const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({version:3,exportedAt:new Date().toISOString(),data:S,fotos})],{type:'application/json'}));a.href=u;a.download='guardia-respaldo-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);S.bk=Date.now();save();toast('Respaldo descargado')}
-function importJSON(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const p=JSON.parse(r.result),s=p&&p.data?p.data:p;if(!s||!Array.isArray(s.log))return toast('Archivo no válido');if(p.fotos)for(const k in p.fotos)await fput(k,p.fotos[k]);S=Array.isArray(s.days)?Object.assign({lots:[],log:[],rec:null,days:[],emer:[],relevo:'',bk:0},s):migrate(s);if(save()){render();toast('Respaldo restaurado')}}catch(e){toast('No se pudo leer el respaldo')}};r.readAsText(f)}
+function importJSON(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const p=JSON.parse(r.result),s=p&&p.data?p.data:p;if(!s||!Array.isArray(s.log))return toast('Archivo no válido');if(p.fotos)for(const k in p.fotos)await fput(k,p.fotos[k]);S=Array.isArray(s.days)?Object.assign({lots:[],log:[],rec:null,days:[],emer:[],relevo:'',bk:0},s):migrate(s);fixLots();if(save()){render();toast('Respaldo restaurado')}}catch(e){toast('No se pudo leer el respaldo')}};r.readAsText(f)}
 load();render();if(window.indexedDB)migFotos();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
